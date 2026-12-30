@@ -1500,6 +1500,9 @@ header{flex:none;height:40px}
 .grid2 .act{margin:0}
 .grid2 .span2{grid-column:1/-1}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
+.slotgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:6px 0}
+.slotgrid .tabbtn{font-size:11px;padding:4px 1px}
+.slotgrid .tabbtn small{font-size:8.5px}
 .bgmvol{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px;
  border:1px solid var(--goldline);border-radius:5px;background:var(--glass);
  color:#f2e9d0;font-size:13px;font-weight:800}
@@ -3019,8 +3022,11 @@ function dm02DeckRecipe(civ){
  return recipe;
 }
 /* 自作デッキの保存スロット（端末内に保存して画面を閉じても残す。
-   保存できない環境ではこの画面の間だけ保持し、デッキコードで持ち出す） */
-let savedDecks=[null,null,null];
+   保存できない環境ではこの画面の間だけ保持し、デッキコードで持ち出す。
+   旧版の3スロット分の保存データは先頭3つへそのまま引き継ぐ） */
+const DECK_SLOT_COUNT=10;
+const SLOT_INDICES=Array.from({length:DECK_SLOT_COUNT},(_,i)=>i);
+let savedDecks=Array(DECK_SLOT_COUNT).fill(null);
 function setDeckRecipe(cards,civ){
  /* その弾だけの40枚（同名4枚まで。コモン・アンコモンを厚く、
     進化元になる種族も入るようレアリティ順に回して詰める） */
@@ -3052,10 +3058,11 @@ const DECKS={
  dm08:{name:"DM-08ドラゴンデッキ",sub:"DM-08だけ40枚・ドラゴンとターボラッシュ・文明は対戦ごとに変わる",recipe:()=>setDeckRecipe(DM08_CARDS,["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
  test:{name:"テストカードデッキ",sub:"DM-01〜08の効果確認用45種から40枚・記録対象外",recipe:()=>DECK_RECIPE.slice()},
  random:{name:"ランダム文明デッキ",sub:"対戦ごとに文明が変わる",recipe:()=>civDeckRecipe(["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
- custom0:{name:"自作デッキ1",sub:"未保存",recipe:()=>savedDecks[0]?savedDecks[0].ids.slice():civDeckRecipe("light")},
- custom1:{name:"自作デッキ2",sub:"未保存",recipe:()=>savedDecks[1]?savedDecks[1].ids.slice():civDeckRecipe("light")},
- custom2:{name:"自作デッキ3",sub:"未保存",recipe:()=>savedDecks[2]?savedDecks[2].ids.slice():civDeckRecipe("light")},
 };
+SLOT_INDICES.forEach(i=>{
+ DECKS["custom"+i]={name:"自作デッキ"+(i+1),sub:"未保存",
+  recipe:()=>savedDecks[i]?savedDecks[i].ids.slice():civDeckRecipe("light")};
+});
 let deckMe="light",deckCpu="dark";
 /* ---------- 端末内保存（自作デッキ・ガイド既読） ----------
    私的モードや埋め込み環境では保存できないことがあるため、
@@ -3108,10 +3115,10 @@ function loadSavedDecks(){
    try{
      const arr=JSON.parse(raw);
      if(Array.isArray(arr))
-       savedDecks=[0,1,2].map(i=>validSavedDeck(arr[i]));
+       savedDecks=SLOT_INDICES.map(i=>validSavedDeck(arr[i]));
    }catch(e){/* 壊れた保存データは無視して未保存から始める */}
  }
- [0,1,2].forEach(applySavedDeckMeta);
+ SLOT_INDICES.forEach(applySavedDeckMeta);
 }
 function persistSavedDecks(){
  return storageSet(DECK_STORAGE_KEY,JSON.stringify(savedDecks));
@@ -3162,7 +3169,7 @@ function diffLabel(d){return d==="weak"?"弱い":d==="strong"?"強い":"普通";
 /* デッキ別成績の集計キー。自作デッキは中身（40枚）で見分けるので、
    同じ名前でも中身を入れ替えれば別デッキとして数える */
 function deckSig(key){
- const m=/^custom([0-2])$/.exec(key||"");
+ const m=/^custom(\d+)$/.exec(key||"");
  if(m&&savedDecks[+m[1]]){
   const ids=savedDecks[+m[1]].ids.slice().sort().join(",");
   let h=5381;for(let i=0;i<ids.length;i++)h=((h<<5)+h+ids.charCodeAt(i))>>>0;
@@ -10364,11 +10371,12 @@ function showDex(set,civ,page){
  bindDexResults();
 }
 function slotCopyHTML(){
- if(!savedDecks.some(Boolean))
+ const saved=SLOT_INDICES.filter(i=>savedDecks[i]);
+ if(!saved.length)
   return "<div class='sub' style='margin-top:8px'>自作デッキを保存すると、ここからデッキコードをコピーして友達に渡せます。</div>";
- return "<h3>保存スロットのコードをコピー</h3><div class='grid3' style='margin-top:0'>"+
-  [0,1,2].map(i=>"<button class='act' data-slot-copy='"+i+"' "+(savedDecks[i]?"":"disabled")+">スロット"+(i+1)+
-   "<small>"+(savedDecks[i]?esc(savedDecks[i].name):"未保存")+"</small></button>").join("")+"</div>";
+ return "<h3>保存スロットのコードをコピー</h3><div class='grid2' style='margin-top:0'>"+
+  saved.map(i=>"<button class='act' data-slot-copy='"+i+"'>スロット"+(i+1)+
+   "<small>"+esc(savedDecks[i].name)+"</small></button>").join("")+"</div>";
 }
 function copySlotCode(i){
  const d=savedDecks[i];if(!d)return;
@@ -10410,7 +10418,7 @@ function showDecks(side,page){
 }
 
 /* ---------- デッキ自由構築 ---------- */
-let builderDrafts=[null,null,null];
+let builderDrafts=Array(DECK_SLOT_COUNT).fill(null);
 let builder={slot:0,civ:"light",set:"DM-08",page:0,view:"cards",name:"",
  q:"",type:"all",cost:"all",sort:"set"};
 function builderIds(){return builderDrafts[builder.slot];}
@@ -10544,7 +10552,7 @@ function updateBuilderResults(){
 function showBuilder(){
  const ids=builderIds(),counts=deckCounts(ids);
  let html="<h2>デッキ自由構築</h2>";
- html+="<div class='tabrow'>"+[0,1,2].map(i=>
+ html+="<div class='slotgrid'>"+SLOT_INDICES.map(i=>
    '<button class="tabbtn'+(builder.slot===i?" on":"")+'" data-bslot="'+i+'">スロット'+(i+1)+
    "<small>"+(savedDecks[i]?esc(savedDecks[i].name):"未保存")+"</small></button>").join("")+"</div>";
  html+=deckStatHTML(ids);
@@ -10977,7 +10985,7 @@ function guidePages(){
   {title:"メニューと便利な操作",html:
    row("詳","タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。種族は詳細と図鑑で確認できます。")+
    row("☰","メニュー","右上の☰から、友達と対人戦・遊び方ガイド・対戦記録・図鑑（DM-01〜DM-08・全600種）・デッキ選択・デッキ自由構築・テストモード・再戦・降参・CPUの強さ・効果音・BGM（ON/OFFと音量）が使えます。")+
-   row("組","デッキ自由構築","40枚・同名4枚までで組んで、3つのスロットに保存できます。図鑑と構築では、名前・種族・効果の言葉で全600種を検索できます。")+
+   row("組","デッキ自由構築","40枚・同名4枚までで組んで、"+DECK_SLOT_COUNT+"個のスロットに保存できます。図鑑と構築では、名前・種族・効果の言葉で全600種を検索できます。")+
    row("保","保存について",storageOK
      ?"自作デッキはこの端末に保存され、画面を閉じても残ります。デッキコードを使えば別の端末へも持ち出せます。"
      :"この環境では端末に保存できないため、自作デッキは画面を閉じると消えます。デッキコードをコピーして保管してください。")+
@@ -10992,7 +11000,7 @@ function guidePages(){
    row("録","対戦記録","対戦が終わると、勝敗・使ったデッキ・CPUの強さ・ターン数が自動で残ります。☰メニューの「対戦記録」で通算勝率・連勝・デッキ別成績が見られます（テストモード使用時は残りません）。")+
    row("送","結果をコピー","勝敗画面の「結果をコピー」を押すと、勝敗・デッキ名・ターン数がテキストでコピーされます。LINEなどに貼り付けて友達に送れます。")+
    row("符","デッキコード","組んだデッキは「友達に送る」でLINEなどへそのまま送れます。もらった人は、届いた文章ごと貼り付けるだけで復元して、同じデッキで遊べます。")+
-   row("友","友達と遊ぶ準備","☰メニューの「友達と対人戦」で部屋コードを伝えて、そのまま対戦できます。自作デッキは3スロットまで保存でき、デッキコードで友達と交換もできます。")},
+   row("友","友達と遊ぶ準備","☰メニューの「友達と対人戦」で部屋コードを伝えて、そのまま対戦できます。自作デッキは"+DECK_SLOT_COUNT+"スロットまで保存でき、デッキコードで友達と交換もできます。")},
  ];
 }
 let guidePage=0,guideFirstTime=false;
