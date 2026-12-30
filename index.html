@@ -2521,6 +2521,29 @@ header .hbtn{min-height:34px}
 .promptwait .gravebtn:active{background:rgba(56,72,150,.95)}
 .promptwait .peekbtn{margin-left:0}
 .promptwait .gravebtn{margin-left:auto}
+
+/* ================================================================
+   手札がマナ列・札列（山札／シールド／墓地／手札チップ／
+   マナゲージ）を隠す問題の修正
+   - 原因: #hand の高さが固定（カード高＋余白）なのに、
+     padding-bottom だけシェルの下タブ分（--bottom-padding）が
+     上乗せされていた。border-box のため中身の領域がその分
+     狭くなり、align-items:flex-end のカードが手札枠の上へ
+     はみ出して、盤面の下部（マナ・札列）に重なっていた。
+   - 対策: 手札以外（盤面）を上に上げる。下タブ分を #hand の
+     高さにも含め、盤面（#table）がその分だけ縮んで上に寄る。
+     手札カードの位置と大きさは今まで通り（下タブのすぐ上）。
+   ================================================================ */
+#hand{height:calc(var(--ch,104px) + 22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media (max-height:700px){
+ #hand{height:calc(var(--ch,96px) + 16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+@media (max-height:600px){
+ #hand{height:calc(var(--ch,86px) + 13px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+@media (max-height:520px){
+ #hand{height:calc(var(--ch,78px) + 10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
 </style>
 </head>
 <body>
