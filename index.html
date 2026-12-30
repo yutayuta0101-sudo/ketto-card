@@ -2944,47 +2944,19 @@ const DM08_CARDS=[
 const DM_CARDS=DM01_CARDS.concat(DM02_CARDS).concat(DM03_CARDS).concat(DM04_CARDS)
  .concat(DM05_CARDS).concat(DM06_CARDS).concat(DM07_CARDS).concat(DM08_CARDS);
 CARDS.push.apply(CARDS,DM_CARDS);
-function civDeckRecipe(civ){
- /* 文明ごとの構築済み：DM-01〜DM-08を混ぜた40枚
-    （単色なので単色応援が働き、進化元と進化先が両方入る。
-      DM-04は光・闇が15種、水・火・自然が10種と枚数が違うため、
-      新しい弾を優先して40枚になるまで順に詰める） */
- const bySet=[DM08_CARDS,DM07_CARDS,DM06_CARDS,DM05_CARDS,DM04_CARDS,DM03_CARDS,DM02_CARDS,DM01_CARDS]
-   .map(set=>set.filter(c=>c.civ===civ));
- const recipe=[],counts={};
- const add=c=>{if(recipe.length<40&&(counts[c.id]||0)<4){
-   recipe.push(c.id);counts[c.id]=(counts[c.id]||0)+1;}};
- bySet[0].forEach(add);                                            /* DM-08全種 */
- bySet.slice(1).forEach(cs=>cs.filter(c=>c.rarity==="C"||c.rarity==="UC").forEach(add));
- bySet.forEach(cs=>cs.filter(c=>c.rarity==="C"||c.rarity==="UC").forEach(add)); /* 2枚目 */
- bySet.slice(1).forEach(cs=>cs.forEach(add));
- bySet.forEach(cs=>cs.forEach(add));
- return recipe;
-}
-function dm04DeckRecipe(civ){
- /* DM-04だけの40枚（光と闇の対決・同名4枚まで。
-    光・闇は15種なのでC/UCを厚く、水・火・自然は10種×4枚） */
- const cs=DM04_CARDS.filter(c=>c.civ===civ),recipe=[];
- if(cs.length>=15){
-   cs.forEach(c=>{const n=(c.rarity==="C"||c.rarity==="UC")?3:2;
-     for(let i=0;i<n;i++)recipe.push(c.id);});
- }else cs.forEach(c=>{for(let i=0;i<4;i++)recipe.push(c.id);});
- return recipe;
-}
-function dm03DeckRecipe(civ){
- /* DM-03だけの40枚（単色応援とシールド操作の弾・同名4枚まで） */
- const cs=DM03_CARDS.filter(c=>c.civ===civ),recipe=[];
- cs.forEach(c=>{const n=c.rarity==="C"||c.rarity==="UC"?4:c.rarity==="R"?3:1;
-   for(let i=0;i<n;i++)recipe.push(c.id);});
- recipe.push(cs[0].id); /* SRをもう1枚で40枚 */
- return recipe;
-}
-function dm02DeckRecipe(civ){
- /* DM-02だけの40枚（同名4枚まで） */
- const cs=DM02_CARDS.filter(c=>c.civ===civ),recipe=[];
- cs.forEach(c=>{const n=c.rarity==="C"||c.rarity==="UC"?4:c.rarity==="R"?3:1;
-   for(let i=0;i<n;i++)recipe.push(c.id);});
- recipe.push(cs[0].id); /* SRをもう1枚で40枚 */
+/* ---------- 当時の流行デッキ（構築済み） ----------
+   DM-01〜DM-08のカードプールで組める、当時（〜DM-08期）の
+   主流デッキタイプを再現した40枚。文明単色や弾単体の
+   機械的な詰め合わせではなく、軸になるカードを厚く積む。
+   殿堂入り（2004年3月）より前の形なので、アストラル・リーフや
+   サイバー・ブレインも4枚入る。レシピはカード名と枚数で書き、
+   同名の再録がある場合は先に見つかった収録版を使う。 */
+function namedRecipe(pairs){
+ const recipe=[];
+ pairs.forEach(([name,n])=>{
+  const def=DM_CARDS.find(c=>c.name===name);
+  for(let i=0;i<n;i++)recipe.push(def.id);
+ });
  return recipe;
 }
 /* 自作デッキの保存スロット（端末内に保存して画面を閉じても残す。
@@ -2993,43 +2965,28 @@ function dm02DeckRecipe(civ){
 const DECK_SLOT_COUNT=10;
 const SLOT_INDICES=Array.from({length:DECK_SLOT_COUNT},(_,i)=>i);
 let savedDecks=Array(DECK_SLOT_COUNT).fill(null);
-function setDeckRecipe(cards,civ){
- /* その弾だけの40枚（同名4枚まで。コモン・アンコモンを厚く、
-    進化元になる種族も入るようレアリティ順に回して詰める） */
- const cs=cards.filter(c=>c.civ===civ),recipe=[],counts={};
- const order={C:0,UC:1,R:2,VR:3,SR:4};
- const sorted=cs.slice().sort((a,b)=>order[a.rarity]-order[b.rarity]||a.cost-b.cost);
- let guard=0;
- while(recipe.length<40&&guard++<20){
-   for(const c of sorted){
-     if(recipe.length>=40)break;
-     if((counts[c.name]||0)>=4)continue;
-     recipe.push(c.id);counts[c.name]=(counts[c.name]||0)+1;
-   }
- }
- return recipe;
-}
 const DECKS={
- light:{name:"光文明デッキ",sub:"DM-01〜08・ブロッカーと呪文ロック",recipe:()=>civDeckRecipe("light")},
- water:{name:"水文明デッキ",sub:"DM-01〜08・ドローとS・トリガー",recipe:()=>civDeckRecipe("water")},
- dark:{name:"闇文明デッキ",sub:"DM-01〜08・破壊と全体除去",recipe:()=>civDeckRecipe("dark")},
- fire:{name:"火文明デッキ",sub:"DM-01〜08・パワーアタッカーと全体破壊",recipe:()=>civDeckRecipe("fire")},
- nature:{name:"自然文明デッキ",sub:"DM-01〜08・マナ加速とシールド追加",recipe:()=>civDeckRecipe("nature")},
- dm02:{name:"DM-02進化デッキ",sub:"DM-02だけ40枚・対戦ごとに文明が変わる",recipe:()=>dm02DeckRecipe(["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
- dm03:{name:"DM-03単色デッキ",sub:"DM-03だけ40枚・単色応援とシールド操作・文明は対戦ごとに変わる",recipe:()=>dm03DeckRecipe(["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
- dm04:{name:"DM-04光闇デッキ",sub:"DM-04だけ40枚・光と闇の対決とS・トリガー・文明は対戦ごとに変わる",recipe:()=>dm04DeckRecipe(["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
- dm05:{name:"DM-05サバイバーデッキ",sub:"DM-05だけ40枚・サバイバー共有とT・ブレイカー・文明は対戦ごとに変わる",recipe:()=>setDeckRecipe(DM05_CARDS,["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
- dm06:{name:"DM-06闘魂デッキ",sub:"DM-06だけ40枚・クルー・ブレイカーとタップ能力・文明は対戦ごとに変わる",recipe:()=>setDeckRecipe(DM06_CARDS,["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
- dm07:{name:"DM-07チャージャーデッキ",sub:"DM-07だけ40枚・チャージャー呪文とステルス・文明は対戦ごとに変わる",recipe:()=>setDeckRecipe(DM07_CARDS,["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
- dm08:{name:"DM-08ドラゴンデッキ",sub:"DM-08だけ40枚・ドラゴンとターボラッシュ・文明は対戦ごとに変わる",recipe:()=>setDeckRecipe(DM08_CARDS,["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
+ leaf:{name:"リーフ青単",sub:"当時の主流・DM-04〜06で環境を支配したドロー進化",recipe:()=>namedRecipe([["マリン・フラワー",4],["アストラル・リーフ",4],["エレガント・ランプ",4],["キャンディ・ドロップ",4],["ストリーミング・シェイパー",4],["サイバー・ブレイン",4],["エナジー・ライト",4],["アクア・ハルカス",4],["アクア・サーファー",4],["スパイラル・ゲート",4]])},
+ triggerTurbo:{name:"トリガーターボ",sub:"当時の主流・マナ加速とS・トリガーでリーフを回す",recipe:()=>namedRecipe([["フェアリー・ライフ",4],["青銅の鎧",4],["シビレアシダケ",4],["ラブ・エルフィン",4],["マリン・フラワー",4],["アストラル・リーフ",4],["ストリーミング・シェイパー",4],["アクア・サーファー",4],["ホーリー・スパーク",2],["デーモン・ハンド",2],["ナチュラル・トラップ",4]])},
+ aquanBlack:{name:"アクアンブラック",sub:"当時の主流・DM-08〜・アクアンとハンデスとガチャック",recipe:()=>namedRecipe([["アクアン",4],["スケルトン・バイス",4],["機怪人形ガチャック",4],["飛行男",4],["呪いの影シャドウ・ムーン",4],["アクア・ハルカス",4],["エナジー・ライト",4],["ブレイン・チャージャー",4],["リバース・チャージャー",2],["デーモン・ハンド",2],["アクア・サーファー",4]])},
+ aquanWhite:{name:"アクアンホワイト",sub:"当時の主流・DM-08〜・アクアンとガーディアンで固める",recipe:()=>namedRecipe([["アクアン",4],["蒼天の守護者ラ・ウラ・ギガ",4],["月光の守護者ディア・ノーク",4],["雷鳴の守護者ミスト・リエス",4],["守護聖天ラディア・バーレ",2],["アクア・ハルカス",4],["エナジー・ライト",4],["ブレイン・チャージャー",2],["ホーリー・スパーク",4],["アクア・サーファー",4],["ソーラー・レイ",4]])},
+ keshin:{name:"化身コン",sub:"当時の主流・ヘル・スラッシュと恵みの化身で山札を削る",recipe:()=>namedRecipe([["恵みの化身",4],["ヘル・スラッシュ",4],["呪紋の化身",2],["殺戮の化身",2],["フェアリー・ライフ",4],["青銅の鎧",4],["アクアン",4],["エナジー・ライト",4],["デーモン・ハンド",4],["ナチュラル・トラップ",4],["ディメンジョン・ゲート",4]])},
+ survivor:{name:"サバイバー",sub:"当時の主流・DM-05〜06・能力共有で展開と破壊",recipe:()=>namedRecipe([["シェル・ファクトリーγ",4],["シグマ・トゥレイト",3],["ゼータ・トゥレイト",2],["プロメフィウスα",4],["ツインヘッド・タートルβ",4],["ブレイズザウルスα",4],["威嚇するスマッシュ・ホーンα",4],["ダーク・ティアラγ",4],["鉄壁の守護者ガリア・ゾールα",3],["フェアリー・ライフ",4],["青銅の鎧",4]])},
+ turboMebius:{name:"ターボメビウス",sub:"当時の主流・DM-07・超速マナ加速から地獄万力とロスト・ソウル",recipe:()=>namedRecipe([["メビウス・チャージャー",4],["フェアリー・ライフ",4],["青銅の鎧",4],["シビレアシダケ",4],["地獄万力",3],["ロスト・ソウル",3],["デーモン・ハンド",4],["バースト・ショット",2],["呪紋の化身",2],["ボルメテウス・ホワイト・ドラゴン",2],["コッコ・ルピア",4],["ブラッディ・チャージャー",4]])},
+ redAggro:{name:"赤単速攻",sub:"当時の主流・低コストで一気に殴り切る",recipe:()=>namedRecipe([["凶戦士ブレイズ・クロー",4],["ピーカプのドライバー",4],["クック・ポロン",4],["襲撃者エグゼドライブ",4],["解体屋ピーカプ",4],["小さな勇者ゲット",4],["無謀鉄人チョイヤ",4],["機神装甲ヴァルバロス",4],["火炎流星弾",4],["マグマ・ゲイザー",4]])},
+ redBlack:{name:"赤黒速攻",sub:"当時の主流・DM-08〜・ガチャック入りの速攻",recipe:()=>namedRecipe([["凶戦士ブレイズ・クロー",4],["暴虐虫タイラント・ワーム",4],["ねじれる者ボーン・スライム",4],["怒りの影ブラック・フェザー",4],["飛行男",4],["機怪人形ガチャック",4],["クック・ポロン",4],["ピーカプのドライバー",4],["襲撃者エグゼドライブ",4],["スケルトン・バイス",2],["デーモン・ハンド",2]])},
+ bolcon:{name:"除去ドラゴン",sub:"当時の主流・DM-08〜・除去コントロールからボルメテウス",recipe:()=>namedRecipe([["ボルメテウス・ホワイト・ドラゴン",3],["コッコ・ルピア",4],["アクアン",4],["スケルトン・バイス",4],["バースト・ショット",3],["ブラッディ・イヤリング",4],["クリムゾン・チャージャー",2],["ブレイン・チャージャー",4],["リバース・チャージャー",2],["デーモン・ハンド",4],["アクア・サーファー",4],["エナジー・ライト",2]])},
+ whiteGreen:{name:"白緑コントロール",sub:"当時の主流・ビーストフォークとガーディアンで受ける",recipe:()=>namedRecipe([["フェアリー・ライフ",4],["青銅の鎧",4],["大勇者「ふたつ牙」",3],["無垢の宝剣",3],["白銀の牙",4],["黄金の翼",4],["無敵の咆哮",4],["蒼天の守護者ラ・ウラ・ギガ",4],["雷鳴の守護者ミスト・リエス",2],["ホーリー・スパーク",4],["ナチュラル・トラップ",4]])},
+ rendora:{name:"連ドラ",sub:"当時の主流・DM-08〜・ジャガルザーとバジュラのドラゴン連打",recipe:()=>namedRecipe([["トット・ピピッチ",4],["コッコ・ルピア",4],["紅神龍ジャガルザー",4],["超竜バジュラ",2],["紅神龍メルガルス",4],["ガザリアス・ドラゴン",4],["フェアリー・ライフ",4],["青銅の鎧",4],["幻想妖精カチュア",2],["クリムゾン・チャージャー",4],["マグマ・ゲイザー",4]])},
  test:{name:"テストカードデッキ",sub:"DM-01〜08の効果確認用45種から40枚・記録対象外",recipe:()=>DECK_RECIPE.slice()},
- random:{name:"ランダム文明デッキ",sub:"対戦ごとに文明が変わる",recipe:()=>civDeckRecipe(["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])},
+ random:{name:"ランダム流行デッキ",sub:"対戦ごとに当時の流行デッキのどれかになる",recipe:()=>DECKS[PRESET_DECK_KEYS[Math.floor(Math.random()*PRESET_DECK_KEYS.length)]].recipe()},
 };
+const PRESET_DECK_KEYS=["leaf","triggerTurbo","aquanBlack","aquanWhite","keshin","survivor","turboMebius","redAggro","redBlack","bolcon","whiteGreen","rendora"];
 SLOT_INDICES.forEach(i=>{
  DECKS["custom"+i]={name:"自作デッキ"+(i+1),sub:"未保存",
-  recipe:()=>savedDecks[i]?savedDecks[i].ids.slice():civDeckRecipe("light")};
+  recipe:()=>savedDecks[i]?savedDecks[i].ids.slice():DECKS.leaf.recipe()};
 });
-let deckMe="light",deckCpu="dark";
+let deckMe="leaf",deckCpu="aquanBlack";
 /* ---------- 端末内保存（自作デッキ・ガイド既読） ----------
    私的モードや埋め込み環境では保存できないことがあるため、
    失敗したら storageOK=false にして画面でその旨を知らせる。
@@ -10624,17 +10581,9 @@ function builderResultsHTML(){
  const cards=builderCardsList();
  let html="";
  if(builder.view==="deck"&&!Object.keys(counts).length&&!searchActive(builder)){
-  return "<div class='sub'>まだ1枚も入っていません。カード一覧から追加するか、構築済みデッキをコピーして改造できます。</div>"+
-   "<div class='grid2'>"+Object.keys(CIV).map(civ=>
-   '<button class="act" data-bcopy="'+civ+'">'+CIV[civ].n+'文明デッキをコピー</button>').join("")+
-   '<button class="act" data-bcopy="dm02">DM-02進化デッキをコピー</button>'+
-   '<button class="act" data-bcopy="dm03">DM-03単色デッキをコピー</button>'+
-   '<button class="act" data-bcopy="dm04">DM-04光闇デッキをコピー</button>'+
-   '<button class="act" data-bcopy="dm05">DM-05サバイバーデッキをコピー</button>'+
-   '<button class="act" data-bcopy="dm06">DM-06闘魂デッキをコピー</button>'+
-   '<button class="act" data-bcopy="dm07">DM-07チャージャーデッキをコピー</button>'+
-   '<button class="act" data-bcopy="dm08">DM-08ドラゴンデッキをコピー</button></div>';
- }
+  return "<div class='sub'>まだ1枚も入っていません。カード一覧から追加するか、当時の流行デッキをコピーして改造できます。</div>"+
+   "<div class='grid2'>"+PRESET_DECK_KEYS.map(k=>
+   '<button class="act" data-bcopy="'+k+'">'+esc(DECKS[k].name)+'をコピー</button>').join("")+"</div>"; }
  if(searchActive(builder))
   html+="<div class='resultline'>"+(builder.view==="deck"?"デッキ内":"全"+DM_CARDS.length+"種")+
    "から検索："+cards.length+"種見つかりました</div>";
@@ -10669,21 +10618,7 @@ function bindBuilderResults(){
   document.getElementById("backBuilder").onclick=showBuilder;
  });
  box.querySelectorAll("[data-bcopy]").forEach(b=>b.onclick=()=>{
-  builderDrafts[builder.slot]=(b.dataset.bcopy==="dm02"
-   ?dm02DeckRecipe(["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])
-   :b.dataset.bcopy==="dm03"
-   ?dm03DeckRecipe(["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])
-   :b.dataset.bcopy==="dm04"
-   ?dm04DeckRecipe(["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])
-   :b.dataset.bcopy==="dm05"
-   ?setDeckRecipe(DM05_CARDS,["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])
-   :b.dataset.bcopy==="dm06"
-   ?setDeckRecipe(DM06_CARDS,["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])
-   :b.dataset.bcopy==="dm07"
-   ?setDeckRecipe(DM07_CARDS,["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])
-   :b.dataset.bcopy==="dm08"
-   ?setDeckRecipe(DM08_CARDS,["light","water","dark","fire","nature"][Math.floor(Math.random()*5)])
-   :civDeckRecipe(b.dataset.bcopy)).slice();
+  builderDrafts[builder.slot]=DECKS[b.dataset.bcopy].recipe().slice();
   builder.view="deck";builder.page=0;showBuilder();
  });
 }
@@ -11300,7 +11235,7 @@ const PVP={
  connecting:false,joining:false,roomFull:false,
  pending:new Map(),seenMids:new Set(),seenMidOrder:[],midSeq:0,
  resendTimer:null,lastPendingWarnAt:0,lastHelloAt:0,
- deckKey:"light",myReady:false,oppReady:false,
+ deckKey:"leaf",myReady:false,oppReady:false,
  myDeckIds:null,myDeckName:"",oppDeckIds:null,oppDeckName:"",oppDeckSig:"",
  wins:{me:0,cpu:0},matchId:0,lastDecks:null,
  choiceSeq:0,choiceBuf:new Map(),choiceWaiters:new Map(),choiceExpected:new Map(),promptReject:null,
@@ -11720,7 +11655,7 @@ async function pvpCreateRoom(){
    if(attempt===5)throw new Error("code clash");
   }
   myKey="me";
-  PVP.deckKey=deckMe==="test"?"light":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
+  PVP.deckKey=deckMe==="test"?"leaf":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
   pvpFreezeCpuGame();
   pvpEnsureLobbyTimer();
   showPvpLobby();
@@ -11759,7 +11694,7 @@ async function pvpJoinRoom(code){
   if(PVP.roomFull||guestClash)throw new Error("full");
   if(!hostFound)throw new Error("no host");
   myKey="cpu";
-  PVP.deckKey=deckMe==="test"?"light":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
+  PVP.deckKey=deckMe==="test"?"leaf":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
   pvpFreezeCpuGame();
   pvpEnsureLobbyTimer();
   pvpSendHello(true);
