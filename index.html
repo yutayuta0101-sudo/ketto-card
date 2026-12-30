@@ -694,10 +694,8 @@ button:focus-visible{outline:2px solid var(--goldbright);outline-offset:2px}
 
 /* --- 中央HUD: ログは暗いガラス、TURN ENDは金塊の六角形 --- */
 #log{position:relative;background:linear-gradient(180deg,rgba(16,24,60,.94),rgba(6,10,34,.96));
- border:1px solid var(--goldline);border-radius:9px;padding-left:21px;color:#eef2ff;
+ border:1px solid var(--goldline);border-radius:9px;color:#eef2ff;
  box-shadow:var(--glassshadow)}
-#log::before{content:"◆";position:absolute;left:7px;top:50%;transform:translateY(-50%);
- color:#e8c766;font-size:9px;text-shadow:0 0 7px rgba(245,197,66,.8)}
 #log .old{color:#93a7d4}
 #turnEnd{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.07em;color:#3a2600;
  background:radial-gradient(ellipse 90% 70% at 50% 18%,rgba(255,255,255,.75),transparent 58%),
@@ -1725,12 +1723,8 @@ header{flex:none;height:40px}
 .gd-row.foe{border-color:rgba(255,150,110,.55)}
 .gd-row.mid{background:linear-gradient(180deg,rgba(90,64,8,.85),rgba(40,28,2,.92))}
 .gd-row.mid b{color:#ffd94d}
-.grow{display:flex;gap:9px;align-items:flex-start;padding:6px 1px;
- border-bottom:1px dashed rgba(140,170,255,.22)}
+.grow{padding:6px 1px;border-bottom:1px dashed rgba(140,170,255,.22)}
 .grow:last-child{border-bottom:none}
-.gicon{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:5px;
- background:var(--glass);border:1px solid var(--goldline);color:#ffe9a8;
- font-size:15px;font-weight:900;box-shadow:inset 0 1px 0 rgba(255,255,255,.26)}
 .grow .gbody{min-width:0}
 .grow b{color:#ffe9a8;font-size:13px}
 .grow p{margin:1px 0 0;font-size:12.5px;line-height:1.5;color:#e8eeff}
@@ -1748,7 +1742,6 @@ header{flex:none;height:40px}
  .guidepage{min-height:262px}
  .glead{font-size:12.5px}
  .grow{padding:5px 1px}.grow p{font-size:12px;line-height:1.45}
- .gicon{width:30px;height:30px;font-size:14px}
  .gd-row{padding:4px 8px}.gd-row span{font-size:11px}
 }
 @media (max-height:600px){
@@ -1774,12 +1767,11 @@ header{flex:none;height:40px}
 .recrow{display:flex;align-items:center;gap:8px;background:var(--glass);
  border:1px solid var(--goldline);border-radius:5px;padding:6px 8px;margin-top:6px;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 0 rgba(0,0,16,.6)}
-.recbadge{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:5px;
- font-size:16px;font-weight:900;border:1px solid var(--goldline)}
+.recbadge{flex:none;height:36px;padding:0 9px;display:grid;place-items:center;border-radius:5px;
+ font-size:13px;font-weight:900;border:1px solid var(--goldline)}
 .recbadge.win{background:radial-gradient(ellipse 90% 80% at 50% 12%,rgba(255,255,255,.7),transparent 58%),
  linear-gradient(135deg,#fff0b8,#f5c542 42%,#c9860a 80%);color:#3a2600}
 .recbadge.lose{background:linear-gradient(180deg,#3a2a6e,#1c1440);color:#c9a7ff}
-.recbadge.rate{font-size:12px;background:#232f6e;color:#ffe9a8}
 .recmain{flex:1;min-width:0}
 .recmain b{display:block;font-size:12px;line-height:1.3;word-break:break-all;color:#f2e9d0}
 .recmain small{display:block;font-size:10.5px;line-height:1.35;color:#aebfe8;word-break:break-all}
@@ -1791,7 +1783,7 @@ header{flex:none;height:40px}
 #goRestart{width:100%;padding:12px 20px;font-size:16px}
 .gorow{display:flex;gap:8px;margin-top:8px}
 .gorow .act{flex:1;min-width:0}
-@media (max-height:600px){.recstats b{font-size:13px}.recbadge{width:32px;height:32px}}
+@media (max-height:600px){.recstats b{font-size:13px}.recbadge{height:32px}}
 
 /* ================================================================
    絵の原因切り分け（2026-12-30・オーナー決定）
@@ -2019,10 +2011,6 @@ header{flex:none;height:40px}
   repeating-linear-gradient(0deg,rgba(90,170,255,.2) 0 2px,transparent 2px 30px),
   linear-gradient(180deg,transparent,rgba(10,45,130,.55));
  transform:perspective(320px) rotateX(58deg);transform-origin:50% 100%}
-.tcorner{position:absolute;z-index:6;color:#57c8ff;font-size:17px;line-height:1;pointer-events:none;
- text-shadow:0 0 8px #57c8ff,2px 2px 0 #01041a}
-.tcorner.tl{top:3px;left:7px}.tcorner.tr{top:3px;right:7px}
-.tcorner.bl{bottom:3px;left:7px}.tcorner.br{bottom:3px;right:7px}
 .tcircle{position:absolute;left:50%;top:3.5%;width:min(330px,86vw);aspect-ratio:1;z-index:0;pointer-events:none;
  transform:translateX(-50%);border:2px dashed rgba(90,170,255,.4);border-radius:50%;
  box-shadow:inset 0 0 0 14px rgba(20,60,160,.12),inset 0 0 0 16px rgba(90,170,255,.25);
@@ -2040,10 +2028,6 @@ header{flex:none;height:40px}
 .tmon-water{--tglow:rgba(80,200,255,.65);width:min(196px,43vw);right:-16%;bottom:.5%;animation-delay:1s}
 .title-inner{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;align-items:center;
  padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-.tcrown{display:flex;align-items:center;gap:10px;color:#f5c542;font-size:21px;line-height:1;
- text-shadow:0 0 10px rgba(245,197,66,.8),2px 2px 0 #01041a}
-.tcrown::before,.tcrown::after{content:"";width:52px;height:4px;
- background:repeating-linear-gradient(90deg,#f5c542 0 8px,transparent 8px 12px)}
 .tlogo{margin:2px 0 0;font-family:var(--font);font-weight:400;line-height:1.04;white-space:nowrap;
  font-size:clamp(50px,15.8vw,78px);letter-spacing:.01em;text-align:center}
 .tlogo .tlogo-a,.tlogo .tlogo-b{-webkit-background-clip:text;background-clip:text;color:transparent;
@@ -2059,8 +2043,8 @@ header{flex:none;height:40px}
 .tsub b{color:#ffd94d;font-weight:400}
 .tmenu{margin-top:auto;padding-top:clamp(14px,2.6dvh,26px);display:flex;flex-direction:column;align-items:center;
  gap:clamp(9px,1.7dvh,15px);width:100%}
-.tbtn{position:relative;display:flex;align-items:center;gap:14px;width:min(308px,66vw);
- height:clamp(55px,8.4dvh,68px);padding:6px 16px 6px 12px;text-align:left;white-space:nowrap;
+.tbtn{position:relative;display:flex;align-items:center;justify-content:center;width:min(308px,66vw);
+ height:clamp(55px,8.4dvh,68px);padding:6px 16px;text-align:center;white-space:nowrap;
  font-family:var(--font);font-size:clamp(20px,6.1vw,28px);line-height:1.15;color:#fff;
  background:linear-gradient(180deg,#0d347f,#041a52 58%,#02103a);
  border:3px solid #d9a514;border-radius:7px;cursor:pointer;
@@ -2070,31 +2054,22 @@ header{flex:none;height:40px}
 .tbtn:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #01041a,inset 0 0 0 4px rgba(245,197,66,.5),
  inset 0 10px 16px rgba(90,170,255,.28),0 2px 0 rgba(1,4,26,.8)}
 .tbtn:focus-visible{outline:3px solid #57c8ff;outline-offset:3px}
-.tbtn .ticon{flex:none;width:42px;height:42px;display:grid;place-items:center;font-size:22px;color:#ffd94d;
- background:linear-gradient(180deg,#123a8f,#041544);border:2px solid #d9a514;border-radius:5px;
- box-shadow:inset 0 0 0 2px #01041a;text-shadow:2px 2px 0 #01041a}
 .tbtn.primary{border-color:#ffe9a8;
  box-shadow:inset 0 0 0 2px #01041a,inset 0 0 0 4px rgba(255,233,168,.75),
   inset 0 10px 18px rgba(120,200,255,.4),0 5px 0 rgba(1,4,26,.8),0 0 22px rgba(245,197,66,.45)}
 .tbtn .tbadge{position:absolute;top:-11px;right:6px;padding:2px 9px;font-size:13px;line-height:1.3;color:#3d2700;
  background:linear-gradient(180deg,#ffe9a8,#f5c542);border:2px solid #fff3cf;border-radius:999px;
  text-shadow:none;box-shadow:0 3px 8px rgba(1,4,26,.6)}
-.tfoot{margin-top:clamp(14px,2.4dvh,24px);white-space:nowrap;font-size:clamp(13px,4vw,16px);color:#ffe9a8;
- text-shadow:2px 2px 0 #01041a,0 0 10px rgba(245,197,66,.5)}
-.tfoot .tdia{color:#57c8ff}
 @media (max-height:680px){
  .title-inner{padding-top:calc(10px + env(safe-area-inset-top,0px))}
- .tcrown{font-size:16px}.tlogo{font-size:clamp(42px,13.5vw,60px)}
+ .tlogo{font-size:clamp(42px,13.5vw,60px)}
  .tsub{margin-top:7px;padding:4px 24px;font-size:clamp(15px,4.8vw,19px)}
  .tmenu{gap:8px}
  .tbtn{height:52px;font-size:clamp(18px,5.6vw,24px)}
- .tbtn .ticon{width:36px;height:36px;font-size:19px}
- .tfoot{padding-top:8px;font-size:13px}
 }
 @media (max-height:540px){
- .tcrown{display:none}.tlogo{font-size:40px}
+ .tlogo{font-size:40px}
  .tmenu{gap:6px}.tbtn{height:46px}
- .tfoot{display:none}
 }
 @media (prefers-reduced-motion:reduce){.tmon,.tcircle{animation:none}}
 #goTitleBtn{width:100%;margin-top:8px}
@@ -2103,10 +2078,6 @@ header{flex:none;height:40px}
    メニューから直接は降参せず、必ずこの確認を挟む。
    安全側の「いいえ」を金色の主ボタンにして目立たせる。 */
 .surrenderbox{text-align:center;padding:6px 2px 2px}
-.surrendericon{width:52px;height:52px;margin:2px auto 8px;display:grid;place-items:center;
- font-size:26px;color:#ffd94d;background:linear-gradient(180deg,#123a8f,#041544);
- border:2px solid #d9a514;border-radius:7px;
- box-shadow:inset 0 0 0 2px #01041a;text-shadow:2px 2px 0 #01041a}
 .sheet .surrenderbox h2{font-size:21px;margin:0 0 6px}
 .surrenderdesc{margin:0 auto 4px;max-width:340px;font-size:13.5px;line-height:1.6;
  color:#dbe6ff;overflow-wrap:anywhere}
@@ -2183,7 +2154,7 @@ header{flex:none;height:40px}
  <header>
   <span class="turn" id="turnLabel">ターン1</span>
   <span class="phase" id="phaseLabel"></span>
-  <button class="hbtn" id="btnSpeed" aria-label="演出速度を切り替える">🐢ゆっくり</button>
+  <button class="hbtn" id="btnSpeed" aria-label="演出速度を切り替える">ゆっくり</button>
   <button class="hbtn" id="btnMenu" aria-label="メニュー（遊び方・対戦記録・図鑑・デッキ・テスト・再戦・降参・設定）">☰</button>
  </header>
 
@@ -2196,7 +2167,7 @@ header{flex:none;height:40px}
  </section>
 
  <div id="center">
-  <button type="button" id="stepNow" aria-live="polite" aria-label="今なにが起こったか（タップでログ履歴）"><span id="stepText">▶ 対戦開始</span><span id="stepHist">履歴</span></button>
+  <button type="button" id="stepNow" aria-live="polite" aria-label="今なにが起こったか（タップでログ履歴）"><span id="stepText">対戦開始</span><span id="stepHist">履歴</span></button>
   <button id="turnEnd">TURN<br>END</button>
  </div>
 
@@ -2211,25 +2182,21 @@ header{flex:none;height:40px}
 
  <div id="titleWrap" class="open" role="dialog" aria-label="タイトル画面">
   <div class="tcircle" aria-hidden="true"></div>
-  <span class="tcorner tl" aria-hidden="true">◆</span><span class="tcorner tr" aria-hidden="true">◆</span>
-  <span class="tcorner bl" aria-hidden="true">◆</span><span class="tcorner br" aria-hidden="true">◆</span>
   <div class="tmon tmon-light" data-title-art="e5L01" aria-hidden="true"></div>
   <div class="tmon tmon-fire" data-title-art="e5F01" aria-hidden="true"></div>
   <div class="tmon tmon-dark" data-title-art="e4D01" aria-hidden="true"></div>
   <div class="tmon tmon-nature" data-title-art="dmN01" aria-hidden="true"></div>
   <div class="tmon tmon-water" data-title-art="e5W01" aria-hidden="true"></div>
   <div class="title-inner">
-   <div class="tcrown" aria-hidden="true">◆</div>
    <h1 class="tlogo"><span class="tlogo-a">決闘の</span><span class="tlogo-b">達人</span></h1>
    <div class="tsub">DM-01〜08 <b>全600種</b></div>
    <nav class="tmenu" aria-label="タイトルメニュー">
-    <button type="button" class="tbtn primary" id="tCpu"><span class="ticon" aria-hidden="true">戦</span>CPU対戦</button>
-    <button type="button" class="tbtn" id="tPvp"><span class="ticon" aria-hidden="true">友</span>友達と対人戦</button>
-    <button type="button" class="tbtn" id="tBuilder"><span class="ticon" aria-hidden="true">組</span>デッキ構築</button>
-    <button type="button" class="tbtn" id="tDex"><span class="ticon" aria-hidden="true">図</span>図鑑</button>
-    <button type="button" class="tbtn" id="tGuide"><span class="ticon" aria-hidden="true">？</span>遊び方</button>
+    <button type="button" class="tbtn primary" id="tCpu">CPU対戦</button>
+    <button type="button" class="tbtn" id="tPvp">友達と対人戦</button>
+    <button type="button" class="tbtn" id="tBuilder">デッキ構築</button>
+    <button type="button" class="tbtn" id="tDex">図鑑</button>
+    <button type="button" class="tbtn" id="tGuide">遊び方</button>
    </nav>
-   <div class="tfoot"><span class="tdia">◆</span> メニューを選んでスタート <span class="tdia">◆</span></div>
   </div>
  </div>
 </div>
@@ -2240,7 +2207,7 @@ header{flex:none;height:40px}
 <div id="fx"><svg id="fxArrow"></svg><div id="fxFlash"></div><div id="fxBanner"></div></div>
 <div id="coinWrap" role="dialog" aria-label="先攻・後攻を決めるコイントス" aria-live="polite">
  <div class="coinbox">
-  <div class="cointitle">◆ 先攻・後攻を決める ◆</div>
+  <div class="cointitle">先攻・後攻を決める</div>
   <div class="coinlegend"><span class="lg-front">表＝あなた先攻</span><span class="lg-back" id="coinLegendBack">裏＝CPU先攻</span></div>
   <div class="coinstage"><div class="coinshadow" aria-hidden="true"></div>
    <div class="cointoss"><div class="coin" id="coinEl" aria-hidden="true">
@@ -3198,7 +3165,7 @@ let lastResult=null; /* 直近の対戦結果（結果コピー用） */
 function resultShareText(r){
  if(!r)return "";
  const lines=["決闘の達人 "+(r.pvp?"対人戦":"対戦")+"結果",
-  (r.win?"🏆 勝利":"💀 敗北")+"（"+r.turns+"ターン目・"+(r.first==="cpu"?"後攻":"先攻")+"）",
+  (r.win?"勝利":"敗北")+"（"+r.turns+"ターン目・"+(r.first==="cpu"?"後攻":"先攻")+"）",
   "あなた："+r.meDeck,
   (r.pvp?"相手：":"CPU：")+r.cpuDeck+(r.pvp?"":"（強さ："+diffLabel(r.diff)+"）")];
  if(r.pvp&&pvpStatsLine())lines.push(pvpStatsLine());
@@ -3741,9 +3708,9 @@ function pageSize(kind){
 }
 function pagerHTML(page,pages,total,unit){
  if(pages<=1)return "";
- return '<div class="pager"><button data-page="-1" '+(page<=0?"disabled":"")+'>◀ 前へ</button>'+
+ return '<div class="pager"><button data-page="-1" '+(page<=0?"disabled":"")+'>前へ</button>'+
   "<span>"+(page+1)+" / "+pages+"ページ（全"+total+unit+"）</span>"+
-  '<button data-page="1" '+(page>=pages-1?"disabled":"")+'>次へ ▶</button></div>';
+  '<button data-page="1" '+(page>=pages-1?"disabled":"")+'>次へ</button></div>';
 }
 function bindPager(onPage){
  document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>onPage(+b.dataset.page));
@@ -3780,21 +3747,21 @@ function toast(m){const t=document.getElementById("toast");t.textContent=m;t.cla
 /* ---------- 演出・効果音 ---------- */
 let skipFx=false,soundOn=true,audioCtx=null,difficulty="normal";
 /* 演出速度：既定はゆっくり。wait・バナー・CSSアニメーションが同じ倍率で伸縮する */
-const FX_SPEEDS={slow:{label:"ゆっくり",icon:"🐢",mult:1.6},
- normal:{label:"普通",icon:"▶",mult:1},fast:{label:"速い",icon:"⏩",mult:.55}};
+const FX_SPEEDS={slow:{label:"ゆっくり",mult:1.6},
+ normal:{label:"普通",mult:1},fast:{label:"速い",mult:.55}};
 let fxSpeed="slow";
 function fxMult(){return FX_SPEEDS[fxSpeed].mult;}
 function applyFxSpeed(){
  document.documentElement.style.setProperty("--fxmult",fxMult());
  const b=document.getElementById("btnSpeed");
- if(b)b.textContent=FX_SPEEDS[fxSpeed].icon+FX_SPEEDS[fxSpeed].label;
+ if(b)b.textContent=FX_SPEEDS[fxSpeed].label;
 }
 /* ステップ表示：今なにが起こったかを中央レーンに残す。
    早送りしてもこの表示とログは残るので、結果を追える */
 function setStep(text){
  const t=document.getElementById("stepText"),box=document.getElementById("stepNow");
  if(!t||!box)return;
- t.textContent="▶ "+text;
+ t.textContent=text;
  /* 長いステップ文は字を縮めて、細い1本バーの3行に収める */
  const w=Math.max(180,Math.min(480,window.innerWidth)-150);
  const fs=Math.max(8.5,Math.min(12,(w*2.7)/Math.max(1,text.length+2)));
@@ -8206,11 +8173,11 @@ function endGame(winner,reason){
  }
  log((iWin?"勝利！":"敗北！")+reason);
  setStep((iWin?"勝利！":"敗北！")+reason);
- fxBanner(iWin?"🏆 WIN!":"💀 LOSE",reason,iWin?"#f5c542":"#9a6bff",1300);
+ fxBanner(iWin?"WIN!":"LOSE",reason,iWin?"#f5c542":"#9a6bff",1300);
  bgmOnEndGame(winner); /* BGMを止めて勝敗ジングル（BGM OFF時は従来SE） */
  for(let i=0;i<5;i++)particlesAt(window.innerWidth*(.18+.16*i),window.innerHeight*.34,
    ["#f5c542","#5ec8ff","#ff8a5d","#7fe67a","#ff9ad5"][i],18);
- document.getElementById("goTitle").textContent=iWin?"🏆 WIN!":"💀 LOSE";
+ document.getElementById("goTitle").textContent=iWin?"WIN!":"LOSE";
  document.getElementById("goSub").textContent=reason+
   (isPvp?"\n"+pvpRoomScoreLine()+(pvpStatsLine()?"・"+pvpStatsLine():"")
    :isTest?"\n（テストモードのため対戦記録には残りません）":"\n"+statsLine());
@@ -9869,15 +9836,15 @@ function shieldTap(p){
 /* ---------- 描画 ---------- */
 function flagsOf(p,c){
  const kw=effKw(p,c),f=[];
- if(kw.blocker)f.push("🛡");
- if(kw.tBreaker)f.push("T");
- else if(kw.wBreaker)f.push("W");
- else if(kw.crewBreaker)f.push("C");
- if(kw.slayer)f.push("⚔");
- if(kw.survivor)f.push("S");
- if(kw.saver)f.push("✚");
- if(kw.speedAttacker)f.push("⚡");
- return f.join("");
+ if(kw.blocker)f.push("ブロッカー");
+ if(kw.tBreaker)f.push("T・ブレイカー");
+ else if(kw.wBreaker)f.push("W・ブレイカー");
+ else if(kw.crewBreaker)f.push("クルー・ブレイカー");
+ if(kw.slayer)f.push("スレイヤー");
+ if(kw.survivor)f.push("サバイバー");
+ if(kw.saver)f.push("セイバー");
+ if(kw.speedAttacker)f.push("スピードアタッカー");
+ return f.join("・");
 }
 function tokenHTML(p,c){
  const def=byId(c.defId);
@@ -9898,7 +9865,7 @@ function tokenHTML(p,c){
   '<span class="cost">'+def.cost+"</span>"+
   (flagsOf(p,c)?'<span class="flags">'+flagsOf(p,c)+"</span>":"")+
   (c.stack.length?'<span class="stackbadge">進化元×'+c.stack.length+"</span>":"")+
-  (c.tapped?'<span class="tapbadge">💤タップ中</span>':"")+
+  (c.tapped?'<span class="tapbadge">タップ中</span>':"")+
   "</span></button>";
 }
 function manaHTML(p){
@@ -10806,7 +10773,7 @@ function showRecords(page,view,confirmClear){
   page=Math.min(page,pages-1);
   html+=records.slice(page*per,page*per+per).map((r,i)=>{
    const idx=page*per+i;
-   return "<div class='recrow'><span class='recbadge "+(r.win?"win":"lose")+"'>"+(r.win?"勝":"敗")+"</span>"+
+   return "<div class='recrow'><span class='recbadge "+(r.win?"win":"lose")+"'>"+(r.win?"勝利":"敗北")+"</span>"+
     "<span class='recmain'><b>"+esc(r.meDeck)+" vs "+esc(r.cpuDeck)+"</b>"+
     "<small>"+fmtRecordDate(r.t)+(isPvpView?"・対人戦":"・CPUの強さ："+diffLabel(r.diff))+"・"+r.turns+"ターン目・"+(r.first==="cpu"?"後攻":"先攻")+"</small></span>"+
     "<button class='recdel' data-rec-del='"+idx+"' aria-label='この記録を消す'>✕</button></div>";
@@ -10824,7 +10791,7 @@ function showRecords(page,view,confirmClear){
   page=Math.min(page,pages-1);
   html+=rows.slice(page*per,page*per+per).map(d=>{
    const rate=Math.round(d.wins/d.total*100);
-   return "<div class='recrow'><span class='recbadge rate'>"+rate+"%</span>"+
+   return "<div class='recrow'>"+
     "<span class='recmain'><b>"+esc(d.name)+"</b>"+
     "<small>"+d.total+"戦 "+d.wins+"勝"+(d.total-d.wins)+"敗・勝率"+rate+"%</small></span></div>";
   }).join("");
@@ -10950,8 +10917,8 @@ document.getElementById("btnSpeed").onclick=()=>{
 };
 /* ---------- 遊び方ガイド（ページ送り・スクロールなし） ---------- */
 function guidePages(){
- const row=(icon,title,body)=>"<div class='grow'><span class='gicon'>"+icon+
-   "</span><span class='gbody'><b>"+title+"</b><p>"+body+"</p></span></div>";
+ const row=(title,body)=>"<div class='grow'><span class='gbody'><b>"+title+
+   "</b><p>"+body+"</p></span></div>";
  return [
   {title:"勝ち方と先攻・後攻",html:
    "<p class='glead'>相手の<b>シールド5枚</b>を全部割って、シールドが0枚の相手を<b>直接攻撃</b>したら勝ちです。山札からカードを引けなくなっても負けになります。</p>"+
@@ -10965,42 +10932,42 @@ function guidePages(){
    "<div class='gd-row'><b>手札</b><span>画面の下に扇形に並びます</span></div>"+
    "</div>"},
   {title:"画面の見方",html:
-   row("盾","シールド","裏向きのカード5枚があなたの守りです。割れたシールドは手札に加わり、S・トリガーならその場で無料で使えます。")+
-   row("力","マナ","チャージしたカードが並びます。右の丸は「使えるマナ／合計」です。支払いに使うとタップされて使用済みになります。")+
-   row("獣","バトルゾーン","中央のモンスターです。大きい数字はパワー、左上はコストです。攻撃できるモンスターはタップで攻撃先を選べます。長押しで名前・種族・効果の全文が見られます。")+
-   row("札","手札","下のカードです。金色に光っているカードは今すぐ使えます。タップで詳細、長押しでそのまま召喚／使用できます（支払うマナは自動で選びます）。")+
-   row("終","TURN END と中央バー","右の金のボタンでターンを終えます。中央バーには今起きたことが出て、タップすると履歴が見られます。")},
+   row("シールド","裏向きのカード5枚があなたの守りです。割れたシールドは手札に加わり、S・トリガーならその場で無料で使えます。")+
+   row("マナ","チャージしたカードが並びます。右の丸は「使えるマナ／合計」です。支払いに使うとタップされて使用済みになります。")+
+   row("バトルゾーン","中央のモンスターです。大きい数字はパワー、左上はコストです。攻撃できるモンスターはタップで攻撃先を選べます。長押しで名前・種族・効果の全文が見られます。")+
+   row("手札","下のカードです。金色に光っているカードは今すぐ使えます。タップで詳細、長押しでそのまま召喚／使用できます（支払うマナは自動で選びます）。")+
+   row("TURN END と中央バー","右の金のボタンでターンを終えます。中央バーには今起きたことが出て、タップすると履歴が見られます。")},
   {title:"ターンの流れ",html:
-   row("1","ドローとアンタップ","ターン開始に1枚引き、自分のモンスターとマナが全部起きます（先攻1ターン目だけドローなし）。")+
-   row("2","マナチャージ","手札を1枚マナに置きます。1ターンに1枚までで、召喚や攻撃の前にだけできます。")+
-   row("3","召喚・呪文","コストの数だけマナをタップして支払います。支払いには、カードと同じ文明のマナが1枚以上必要です。")+
-   row("4","攻撃","攻撃できるモンスターをタップすると攻撃先が出るので、選ぶだけです。順番は自由で、複数体で続けて攻撃できます。")+
-   row("5","ターン終了","TURN ENDを押すと相手のターンになります。相手の攻撃に備えて、ブロッカーを残すのも大事です。")},
+   row("1. ドローとアンタップ","ターン開始に1枚引き、自分のモンスターとマナが全部起きます（先攻1ターン目だけドローなし）。")+
+   row("2. マナチャージ","手札を1枚マナに置きます。1ターンに1枚までで、召喚や攻撃の前にだけできます。")+
+   row("3. 召喚・呪文","コストの数だけマナをタップして支払います。支払いには、カードと同じ文明のマナが1枚以上必要です。")+
+   row("4. 攻撃","攻撃できるモンスターをタップすると攻撃先が出るので、選ぶだけです。順番は自由で、複数体で続けて攻撃できます。")+
+   row("5. ターン終了","TURN ENDを押すと相手のターンになります。相手の攻撃に備えて、ブロッカーを残すのも大事です。")},
   {title:"攻撃とシールド",html:
-   row("眠","召喚酔い","出たばかりのモンスターはそのターン攻撃できません。進化クリーチャーとスピードアタッカーは例外です。")+
-   row("攻","モンスターへの攻撃","相手モンスターは、タップ中（攻撃した後など）のものだけ攻撃できます。パワーが高い方が勝ち、低い方は墓地へ。同点は両方墓地です。")+
-   row("割","シールドを割る","相手プレイヤーを攻撃するとシールドを1枚割ります。W・ブレイカーは2枚、T・ブレイカーは3枚割ります。")+
-   row("守","ブロック","ブロッカーは、相手の攻撃を身代わりで受けられます。ブロックするかどうかは攻撃のたびに選べます。")+
-   row("勝","直接攻撃で勝ち","相手のシールドが0枚の時にプレイヤーへの攻撃が通れば勝ちです。逆に自分のシールドも守りましょう。")},
+   row("召喚酔い","出たばかりのモンスターはそのターン攻撃できません。進化クリーチャーとスピードアタッカーは例外です。")+
+   row("モンスターへの攻撃","相手モンスターは、タップ中（攻撃した後など）のものだけ攻撃できます。パワーが高い方が勝ち、低い方は墓地へ。同点は両方墓地です。")+
+   row("シールドを割る","相手プレイヤーを攻撃するとシールドを1枚割ります。W・ブレイカーは2枚、T・ブレイカーは3枚割ります。")+
+   row("ブロック","ブロッカーは、相手の攻撃を身代わりで受けられます。ブロックするかどうかは攻撃のたびに選べます。")+
+   row("直接攻撃で勝ち","相手のシールドが0枚の時にプレイヤーへの攻撃が通れば勝ちです。逆に自分のシールドも守りましょう。")},
   {title:"メニューと便利な操作",html:
-   row("詳","タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。種族は詳細と図鑑で確認できます。")+
-   row("☰","メニュー","右上の☰から、友達と対人戦・遊び方ガイド・対戦記録・図鑑（DM-01〜DM-08・全600種）・デッキ選択・デッキ自由構築・テストモード・再戦・降参・CPUの強さ・効果音・BGM（ON/OFFと音量）が使えます。")+
-   row("組","デッキ自由構築","40枚・同名4枚までで組んで、"+DECK_SLOT_COUNT+"個のスロットに保存できます。図鑑と構築では、名前・種族・効果の言葉で全600種を検索できます。")+
-   row("保","保存について",storageOK
+   row("タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。種族は詳細と図鑑で確認できます。")+
+   row("メニュー","右上の☰から、友達と対人戦・遊び方ガイド・対戦記録・図鑑（DM-01〜DM-08・全600種）・デッキ選択・デッキ自由構築・テストモード・再戦・降参・CPUの強さ・効果音・BGM（ON/OFFと音量）が使えます。")+
+   row("デッキ自由構築","40枚・同名4枚までで組んで、"+DECK_SLOT_COUNT+"個のスロットに保存できます。図鑑と構築では、名前・種族・効果の言葉で全600種を検索できます。")+
+   row("保存について",storageOK
      ?"自作デッキはこの端末に保存され、画面を閉じても残ります。デッキコードを使えば別の端末へも持ち出せます。"
      :"この環境では端末に保存できないため、自作デッキは画面を閉じると消えます。デッキコードをコピーして保管してください。")+
-   row("速","演出速度","右上の速度ボタンで、カードの実行演出を「ゆっくり／普通／速い」に切り替えられます。演出中は盤面タップで早送りもできます。")},
+   row("演出速度","右上の速度ボタンで、カードの実行演出を「ゆっくり／普通／速い」に切り替えられます。演出中は盤面タップで早送りもできます。")},
   {title:"友達と対人戦",html:
-   row("部","部屋を作る・入る","☰メニューの「友達と対人戦」から部屋を作ると4桁のコードが出ます。友達はそのコードを入れて入ります。2人そろったら、各自デッキを選んで「準備OK」を押すと対戦が始まります。")+
-   row("組","デッキは各自のもの","保存デッキ・自由構築したデッキ・既定デッキから選べます。先攻・後攻はコイントスで決まります。")+
-   row("伏","見えない情報","相手の手札とシールドの中身は見えません。相手の番は操作できず、相手の行動は中央バーとログで追えます。ブロック宣言やS・トリガー、効果の対象選択は、決める側にだけ選択画面が出ます。")+
-   row("再","再戦・降参・切断","勝敗画面の「もう一度対戦」を両者が押すと、同じ部屋で再戦できます。デッキを変えたい時は「部屋ロビーへ」から選び直せます。降参は☰メニューの確認画面からで、相手の接続が切れた時は15秒待ってから切断勝ちになります。")+
-   row("録","記録は別々","対人戦の勝敗はCPU対戦の記録と分けて残ります。☰メニューの「対戦記録」の「対人戦履歴」で見られます。")},
+   row("部屋を作る・入る","☰メニューの「友達と対人戦」から部屋を作ると4桁のコードが出ます。友達はそのコードを入れて入ります。2人そろったら、各自デッキを選んで「準備OK」を押すと対戦が始まります。")+
+   row("デッキは各自のもの","保存デッキ・自由構築したデッキ・既定デッキから選べます。先攻・後攻はコイントスで決まります。")+
+   row("見えない情報","相手の手札とシールドの中身は見えません。相手の番は操作できず、相手の行動は中央バーとログで追えます。ブロック宣言やS・トリガー、効果の対象選択は、決める側にだけ選択画面が出ます。")+
+   row("再戦・降参・切断","勝敗画面の「もう一度対戦」を両者が押すと、同じ部屋で再戦できます。デッキを変えたい時は「部屋ロビーへ」から選び直せます。降参は☰メニューの確認画面からで、相手の接続が切れた時は15秒待ってから切断勝ちになります。")+
+   row("記録は別々","対人戦の勝敗はCPU対戦の記録と分けて残ります。☰メニューの「対戦記録」の「対人戦履歴」で見られます。")},
   {title:"対戦記録と友達への共有",html:
-   row("録","対戦記録","対戦が終わると、勝敗・使ったデッキ・CPUの強さ・ターン数が自動で残ります。☰メニューの「対戦記録」で通算勝率・連勝・デッキ別成績が見られます（テストモード使用時は残りません）。")+
-   row("送","結果をコピー","勝敗画面の「結果をコピー」を押すと、勝敗・デッキ名・ターン数がテキストでコピーされます。LINEなどに貼り付けて友達に送れます。")+
-   row("符","デッキコード","組んだデッキは「友達に送る」でLINEなどへそのまま送れます。もらった人は、届いた文章ごと貼り付けるだけで復元して、同じデッキで遊べます。")+
-   row("友","友達と遊ぶ準備","☰メニューの「友達と対人戦」で部屋コードを伝えて、そのまま対戦できます。自作デッキは"+DECK_SLOT_COUNT+"スロットまで保存でき、デッキコードで友達と交換もできます。")},
+   row("対戦記録","対戦が終わると、勝敗・使ったデッキ・CPUの強さ・ターン数が自動で残ります。☰メニューの「対戦記録」で通算勝率・連勝・デッキ別成績が見られます（テストモード使用時は残りません）。")+
+   row("結果をコピー","勝敗画面の「結果をコピー」を押すと、勝敗・デッキ名・ターン数がテキストでコピーされます。LINEなどに貼り付けて友達に送れます。")+
+   row("デッキコード","組んだデッキは「友達に送る」でLINEなどへそのまま送れます。もらった人は、届いた文章ごと貼り付けるだけで復元して、同じデッキで遊べます。")+
+   row("友達と遊ぶ準備","☰メニューの「友達と対人戦」で部屋コードを伝えて、そのまま対戦できます。自作デッキは"+DECK_SLOT_COUNT+"スロットまで保存でき、デッキコードで友達と交換もできます。")},
  ];
 }
 let guidePage=0,guideFirstTime=false;
@@ -11012,9 +10979,9 @@ function showGuide(page,firstTime){
  const pg=pages[guidePage];
  openList("<h2>遊び方ガイド</h2><div class='sub'>初めての人向けに、画面の見方と対戦の流れをまとめました。</div>"+
   "<div class='guidepage'><h3>"+(guidePage+1)+". "+pg.title+"</h3>"+pg.html+"</div>"+
-  "<div class='guidefoot'><button id='guidePrev' "+(guidePage<=0?"disabled":"")+">◀ 前へ</button>"+
+  "<div class='guidefoot'><button id='guidePrev' "+(guidePage<=0?"disabled":"")+">前へ</button>"+
   "<span>"+(guidePage+1)+" / "+pages.length+"ページ</span>"+
-  "<button id='guideNext' "+(guidePage>=pages.length-1?"disabled":"")+">次へ ▶</button></div>"+
+  "<button id='guideNext' "+(guidePage>=pages.length-1?"disabled":"")+">次へ</button></div>"+
   "<div class='actrow'><button class='act primary' id='guideClose'>"+
   (guideFirstTime?"対戦をはじめる":"閉じる")+"</button></div>");
  document.getElementById("guidePrev").onclick=()=>showGuide(guidePage-1);
@@ -11862,7 +11829,6 @@ function showSurrenderConfirm(isPvp){
   :"この対戦は負けとして記録され、タイトル画面に戻ります。";
  openList("<div class='surrenderbox' role='alertdialog' "+
   "aria-labelledby='surrenderTitle' aria-describedby='surrenderDesc'>"+
-  "<div class='surrendericon' aria-hidden='true'>降</div>"+
   "<h2 id='surrenderTitle'>降参しますか？</h2>"+
   "<p class='surrenderdesc' id='surrenderDesc'>"+desc+"</p>"+
   "<div class='grid2 surrenderbtns'>"+
@@ -11924,8 +11890,8 @@ function showMenu(){
    :"<button class='act' id='mRestart'>再戦<small>最初からやり直す</small></button>")+
   (inCpuMatch?"<button class='act span2' id='mSurrenderCpu'>降参してタイトルへ<small>"+
    cpuSurrenderSub+"</small></button>":"")+
-  "<button class='act' id='mSound'>効果音："+(soundOn?"ON 🔊":"OFF 🔇")+"</button>"+
-  "<button class='act' id='mBgm'>BGM："+(bgmOn?"ON 🎵":"OFF 🔇")+"</button>"+
+  "<button class='act' id='mSound'>効果音："+(soundOn?"ON":"OFF")+"</button>"+
+  "<button class='act' id='mBgm'>BGM："+(bgmOn?"ON":"OFF")+"</button>"+
   "<div class='bgmvol span2'><span>BGM音量</span>"+
   "<input type='range' id='mBgmVol' min='0' max='100' step='1' value='"+
   Math.round(bgmVolume*100)+"' aria-label='BGM音量'>"+
