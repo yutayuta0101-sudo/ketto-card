@@ -2490,6 +2490,37 @@ button.handchip:active{transform:translateY(1px)}
 .mana::after{content:"";position:absolute;inset:-8px -1px;z-index:4}
 header .hbtn{min-height:34px}
 @media (max-height:600px){header .hbtn{min-height:30px}}
+
+/* ================================================================
+   自分の捨て札（墓地）を確認できるようにする
+   - 盤面の墓地は小さい暗い枠＋「墓0」バッジだけで、押せる場所
+     だと分からず、指でも狙いにくかった。「墓地」ラベルを付け、
+     自分側は44px級・相手側も一回り大きくして、枚数バッジと
+     合わせて一目で捨て札だと分かる形にする。
+   - 当たり判定の拡張（::after）は pointer-events:none のまま
+     残っていて効いていなかったので、実際に受け付けるようにする。
+   - 選択待ちシートからも「墓地を見る」で一覧を開ける（JS側）。
+     選択自体は中断せず、閉じれば選択に戻る。
+   ================================================================ */
+.pile::after,.shieldbtn::after{pointer-events:auto}
+.mana::after{pointer-events:auto}
+.gravepile{flex:none;width:calc(var(--pw,29px)*1.5);height:calc(var(--pw,29px)*1.52)}
+#oppPiles .gravepile{width:calc(var(--pw,25px)*1.44);height:calc(var(--pw,25px)*1.44)}
+.gravepile .glabel{position:absolute;left:50%;top:2px;transform:translateX(-50%);
+ z-index:3;padding:0 6px;border-radius:3px;white-space:nowrap;
+ background:rgba(5,8,28,.88);border:1px solid rgba(232,199,102,.85);
+ color:#ffe9a8;font-size:10px;font-weight:900;line-height:1.55;
+ text-shadow:0 1px 2px #000;pointer-events:none}
+#oppPiles .gravepile .glabel{font-size:9px;padding:0 4px}
+.gravepile.empty{place-items:center;color:#e8d9a8}
+.gravepile:active{filter:brightness(1.25)}
+/* 選択待ちバーの「墓地を見る」ボタン（のぞき見の隣） */
+.promptwait .gravebtn{flex:none;min-height:34px;padding:4px 10px;
+ border-radius:5px;border:1px solid var(--goldline);background:rgba(20,28,64,.92);
+ color:#ffe9a8;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer}
+.promptwait .gravebtn:active{background:rgba(56,72,150,.95)}
+.promptwait .peekbtn{margin-left:0}
+.promptwait .gravebtn{margin-left:auto}
 </style>
 </head>
 <body>
@@ -4050,6 +4081,14 @@ function markSheetOpen(id){
    指を離せば選択に戻る。選択自体は中断しない */
 const PEEK_BTN='<button type="button" class="peekbtn" data-peek="1" '+
  'aria-label="押している間だけ盤面を見る">押して盤面を見る</button>';
+/* 選択待ち中でも自分の捨て札（墓地）を確認できるボタン。
+   一覧は選択シートの上に開き、閉じれば選択に戻る（選択は中断しない） */
+const GRAVE_BTN='<button type="button" class="gravebtn" data-grave-view="1" '+
+ 'aria-label="自分の墓地（捨て札）の一覧を見る">墓地を見る</button>';
+function bindGraveBtn(sheet){
+ const btn=sheet.querySelector("[data-grave-view]");
+ if(btn)btn.onclick=()=>showGraveOverlay(myKey,0);
+}
 function bindPeek(sheet){
  const btn=sheet.querySelector("[data-peek]");
  if(!btn)return;
@@ -5133,7 +5172,7 @@ function chooseManaPayment(def){
    function draw(){
      const sel=untapped.filter(m=>selected.has(m.uid));
      const civOK=sel.some(m=>byId(m.defId).civ===def.civ);
-     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+PEEK_BTN+'</div><h2>支払うマナを選ぶ</h2>'+
+     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+GRAVE_BTN+PEEK_BTN+'</div><h2>支払うマナを選ぶ</h2>'+
       '<div class="sub">「'+esc(def.name)+"」（コスト"+costLabel(myKey,def)+"・"+CIV[def.civ].n+"文明）"+
       "　マナをタップして選択／解除できます。</div>"+
       '<div class="manapick">'+untapped.slice(page*per,page*per+per).map(m=>{
@@ -5174,7 +5213,7 @@ function chooseManaPayment(def){
        promptOpen=false;wrap.classList.remove("open");
        setStep("マナ支払いをキャンセルした");updateStepHint();
        await wait(220);resolve(null);};
-     bindPeek(sheet);
+     bindPeek(sheet);bindGraveBtn(sheet);
    }
    sheet.scrollTop=0;wrap.classList.remove("peek");
    markSheetOpen("promptWrap");wrap.classList.add("open");draw();
@@ -5345,7 +5384,7 @@ function promptChoiceLocal(title,desc,options){
    let page=0;
    function draw(){
      const slice=options.slice(page*per,page*per+per);
-     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+PEEK_BTN+'</div><h2>'+esc(title)+"</h2>"+(desc?'<div class="sub">'+esc(desc)+"</div>":"")+
+     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+GRAVE_BTN+PEEK_BTN+'</div><h2>'+esc(title)+"</h2>"+(desc?'<div class="sub">'+esc(desc)+"</div>":"")+
        '<div class="actrow">'+slice.map((o,j)=>{
          const i=page*per+j;
          const main='<button class="act'+(o.primary?" primary":"")+'" data-i="'+i+'">'+esc(o.label)+(o.sub?"<small>"+esc(o.sub)+"</small>":"")+"</button>";
@@ -5375,7 +5414,7 @@ function promptChoiceLocal(title,desc,options){
      sheet.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{
        page=Math.max(0,Math.min(pages-1,page+(+b.dataset.page)));draw();
      });
-     bindPeek(sheet);
+     bindPeek(sheet);bindGraveBtn(sheet);
    }
    wrap.classList.remove("peek");
    markSheetOpen("promptWrap");
@@ -10546,6 +10585,60 @@ function graveTap(p,page){
    if(c)graveCardTap(p,c,page);
  });
 }
+/* 選択待ち中でも開ける墓地一覧。選択シート（promptWrap）の上に
+   一覧シート（listWrap）を重ねるので、閉じれば選択に戻れる。
+   ページ送り・タイルの結線は一覧シート内だけに絞り、裏の選択
+   シートのボタンを書き換えない */
+function showGraveOverlay(p,page){
+ if(!S)return;
+ page=page||0;
+ const grave=S[p].grave;
+ const per=pageSize("tile"),pages=Math.max(1,Math.ceil(grave.length/per));
+ page=Math.min(page,pages-1);
+ const rows=grave.slice().reverse().slice(page*per,page*per+per).map((c,i)=>{
+   const d=byId(c.defId);
+   return '<button class="tile" data-grave-ov-card="'+c.uid+'">'+
+    '<span class="gthumb civ-'+d.civ+'">'+civMarkHTML(d,"thumb")+"</span>"+
+    '<span class="tmain"><b>'+esc(d.name)+"</b><small>コスト"+d.cost+"・"+(d.type==="creature"?esc(d.race):"呪文")+
+    "<br>"+CIV[d.civ].n+"文明"+(d.type==="creature"?"・パワー"+d.power:"")+"</small></span>"+
+    (page===0&&i===0?'<span class="tmark">一番上</span>':"")+"</button>";
+ }).join("");
+ const tabs=[myKey,oppKey()].map(k=>
+   '<button class="tabbtn'+(k===p?" on":"")+'" data-grave-ov-tab="'+k+'" aria-pressed="'+(k===p)+'">'+
+   nameOf(k)+"の墓地<small>捨て札 "+S[k].grave.length+"枚</small></button>").join("");
+ openList("<h2>"+nameOf(p)+"の墓地（捨て札 "+grave.length+"枚）</h2>"+
+  '<div class="sub">新しい順に並んでいます。カードをタップすると詳細が見られます。閉じると選択に戻ります。</div>'+
+  '<div class="tabrow">'+tabs+"</div>"+
+  (grave.length?'<div class="tilegrid">'+rows+"</div>"
+               :'<div class="txt">墓地は空です。破壊されたクリーチャーや使った呪文がここに置かれます。</div>')+
+  pagerHTML(page,pages,grave.length,"枚")+
+  '<div class="actrow"><button class="act primary" id="listClose">閉じて選択に戻る</button></div>');
+ const sheet=document.getElementById("listSheet");
+ document.getElementById("listClose").onclick=()=>
+   document.getElementById("listWrap").classList.remove("open");
+ sheet.querySelectorAll("[data-grave-ov-tab]").forEach(b=>
+   b.onclick=()=>showGraveOverlay(b.dataset.graveOvTab,0));
+ sheet.querySelectorAll("[data-page]").forEach(b=>
+   b.onclick=()=>showGraveOverlay(p,page+(+b.dataset.page)));
+ sheet.querySelectorAll("[data-grave-ov-card]").forEach(b=>b.onclick=()=>{
+   const c=S[p].grave.find(x=>x.uid===+b.dataset.graveOvCard);
+   if(c)showGraveOverlayCard(p,c,page);
+ });
+}
+function showGraveOverlayCard(p,cardInst,page){
+ const def=byId(cardInst.defId);
+ const fromTop=S[p].grave.length-S[p].grave.indexOf(cardInst);
+ const state=stateHTML([
+   ["場所",nameOf(p)+"の墓地"],
+   ["順番","上から"+fromTop+"枚目（全"+S[p].grave.length+"枚）"+(fromTop===1?"・一番上":"")],
+ ]);
+ openList(detailHead(def," / "+nameOf(p)+"の墓地",{stateHTML:state})+
+  '<div class="actrow"><button class="act" id="graveOvBack">墓地一覧に戻る</button>'+
+  '<button class="act primary" id="listClose">閉じて選択に戻る</button></div>');
+ document.getElementById("graveOvBack").onclick=()=>showGraveOverlay(p,page||0);
+ document.getElementById("listClose").onclick=()=>
+   document.getElementById("listWrap").classList.remove("open");
+}
 function pileDetailHTML(kind,p,count,note){
  return '<div class="detailgrid"><div class="bigback cardback"><span class="bigcount">'+count+"枚</span></div>"+
   '<div class="dmain"><h2>'+nameOf(p)+"の"+kind+"</h2>"+
@@ -10736,14 +10829,15 @@ function pileHTML(p,pre){
      :'<span class="shieldcard empty">0</span>')+"</span>"+
    '<span class="shieldcount">盾'+S[p].shields.length+"</span></button></span>"+
    (topDef
-     ? '<button class="pile gravepile civ-'+topDef.civ+'" data-grave="'+p+'" title="'+esc(topDef.name)+'" aria-label="'+nameOf(p)+'の墓地の詳細">'+
+     ? '<button class="pile gravepile civ-'+topDef.civ+'" data-grave="'+p+'" title="墓地：'+esc(topDef.name)+'（タップで一覧）" aria-label="'+nameOf(p)+'の墓地（捨て札'+S[p].grave.length+'枚）の一覧を開く">'+
+       '<span class="glabel">墓地</span>'+
        civMarkHTML(topDef,"grave")+
        ((topDef.noart||!ART_SRC[topDef.id])
         ?'<span class="gname" style="font-size:'+
          ([...topDef.name].length>=13?"6":[...topDef.name].length>=10?"6.5":"7.5")+'px">'+esc(topDef.name)+"</span>"
         :"")+
        '<span class="countbadge">墓'+S[p].grave.length+"</span></button>"
-     : '<button class="pile gravepile empty" data-grave="'+p+'" aria-label="'+nameOf(p)+'の墓地の詳細（0枚）"><span class="countbadge">墓0</span></button>')+
+     : '<button class="pile gravepile empty" data-grave="'+p+'" aria-label="'+nameOf(p)+'の墓地（捨て札0枚）の一覧を開く"><span class="glabel">墓地</span><span class="countbadge">墓0</span></button>')+
    '<button class="gauge" id="'+pre+'Gauge" data-gauge="'+p+'" aria-label="'+nameOf(p)+'のマナ一覧"><span>0/0</span></button>';
 }
 /* 内容が前回と同じなら innerHTML を作り直さない。
@@ -10770,7 +10864,7 @@ function render(){
    setHTML(document.getElementById(pre+"Piles"),pre+"Piles",pileHTML(p,pre));
    /* シールドは実枚数どおり裏向きカードで表示し、多い時は細くして行に収める */
    const shBase=(p!==myKey?24:28)-(vh<600?3:vh<700?2:0);
-   const shw=Math.max(14,Math.min(shBase,(vw-185)/Math.max(1,S[p].shields.length)-4));
+   const shw=Math.max(14,Math.min(shBase,(vw-215)/Math.max(1,S[p].shields.length)-4)); /* 墓地を大きくした分、シールド側で吸収する */
    document.getElementById(pre+"Piles").style.setProperty("--sw",Math.round(shw)+"px");
    document.getElementById(pre+"Piles").style.setProperty("--pw",
      Math.round((p!==myKey?25:29)-(vh<600?4:vh<700?2:0))+"px");
@@ -12028,7 +12122,7 @@ function guidePages(){
    row("ブロック","ブロッカーは、相手の攻撃を身代わりで受けられます。ブロックするかどうかは攻撃のたびに選べます。")+
    row("直接攻撃で勝ち","相手のシールドが0枚の時にプレイヤーへの攻撃が通れば勝ちです。逆に自分のシールドも守りましょう。")},
   {title:"メニューと便利な操作",html:
-   row("タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。種族は詳細と図鑑で確認できます。")+
+   row("タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。自分の捨て札は右下の「墓地」をタップすると一覧で確認でき、対象選択の画面でも「墓地を見る」から確認できます。種族は詳細と図鑑で確認できます。")+
    row("メニュー","タイトルの「CPU対戦」を押すとデッキ選択画面が出るので、あなたとCPUのデッキを選んでから「対戦開始」を押してください。デッキを長押しすると中身（40枚の内訳）が見られます。右上の☰からは、対人戦・ガイド・対戦記録・図鑑・デッキ選択・自由構築・テストモード・再戦・降参・CPUの強さ・音の設定が使えます。CPU対戦の途中はデッキを変えられず、変える時は対戦の終了か降参のあとに選び直します。")+
    row("デッキ自由構築","40枚・同名4枚までで組んで、"+DECK_SLOT_COUNT+"個のスロットに保存できます。図鑑と構築では、名前・種族・効果の言葉で全600種を検索できます。")+
    row("保存について",storageOK
