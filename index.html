@@ -2408,6 +2408,88 @@ header{flex:none;height:40px}
  88%,100%{transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.8);opacity:0}}
 .ghost.shieldghost .pxcracks{animation:ghostCracks calc(.68s*var(--fxmult)) steps(2,end) forwards}
 @keyframes ghostCracks{0%,20%{opacity:0}30%,44%{opacity:1}52%,100%{opacity:0}}
+
+/* ================================================================
+   操作の不自由を全部直す
+   1) 長押し: 押している間バーが伸び、満ちたら「離すと実行」の
+      状態になる。指をずらすと取り消せるので、タップのつもりが
+      長押しに化けて即召喚する誤爆が起きない。
+   2) 手札が多い時: 指を横に滑らせるとカードを1枚ずつ拾って
+      名前プレビューが出て、離した所の詳細が開く。手札チップの
+      「一覧」からタイルでも選べる。
+   3) 対象選択: 「押している間だけ盤面を見る」でのぞき見でき、
+      攻撃コストの選択からは攻撃自体をやめて戻れる（JS側）。
+   4) TURN END: まだできる行動が残っている時は1回目で確認状態
+      になり、もう一度押して初めて終わる（JS側）。
+   5) 小さい部品（山札・墓地・シールド・マナ）の当たり判定を
+      縦方向に広げ、詳細の✕はスクロールしても常に届く位置に。
+   ================================================================ */
+#hand .card,.token{touch-action:none}
+.pressbar{position:absolute;left:0;bottom:0;height:5px;width:0;z-index:7;
+ background:linear-gradient(90deg,#c9860a,#ffe9a8);pointer-events:none}
+.pressing .pressbar{animation:pressfill .44s linear .12s forwards}
+.armed .pressbar{width:100%;background:linear-gradient(90deg,#37d67a,#b6ffb0)}
+@keyframes pressfill{from{width:0}to{width:100%}}
+.presshint{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);
+ z-index:8;display:none;white-space:nowrap;pointer-events:none;
+ padding:3px 9px;border-radius:4px;border:1.5px solid #b6ffb0;
+ background:rgba(6,26,14,.94);color:#d8ffe8;font-family:var(--font);
+ font-size:12px;font-weight:900;box-shadow:0 3px 8px rgba(0,0,16,.6)}
+.armed .presshint{display:block}
+#hand .presshint{display:none} /* 手札は札が切れるのでプレビュー側に出す */
+#hand .card.armed{z-index:99!important;outline:2.5px solid #37d67a;outline-offset:1px;
+ transform:rotate(0deg) translateY(-16px) scale(1.08)}
+.token.armed{filter:brightness(1.28)}
+.token .presshint{bottom:auto;top:-6px}
+.act .presshint{bottom:auto;top:6px;left:auto;right:8px;transform:none}
+.act{position:relative}
+@media (prefers-reduced-motion:reduce){
+ .pressing .pressbar{animation:none;width:60%}
+}
+/* 手札スクラブ（滑らせて選ぶ） */
+#hand.scrubbing .card:active{z-index:auto!important;
+ transform:rotate(var(--fan,0deg)) translateY(calc(var(--fany,0px) - var(--lift,0px)))}
+#hand .card.scrub{z-index:99!important;outline:2.5px solid var(--goldbright);outline-offset:1px;
+ transform:rotate(0deg) translateY(-24px) scale(1.14);
+ box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.22),0 0 16px rgba(245,197,66,.9),0 10px 16px rgba(0,0,0,.6)}
+#handPreview{position:fixed;left:50%;transform:translate(-50%,6px);z-index:45;
+ bottom:calc(158px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ max-width:min(92vw,440px);padding:7px 14px 6px;text-align:center;pointer-events:none;
+ background:rgba(7,10,32,.95);border:1.5px solid #e8c766;border-radius:6px;
+ box-shadow:0 6px 18px rgba(0,0,16,.65);opacity:0;transition:opacity .12s,transform .12s;
+ font-family:var(--font)}
+#handPreview.show{opacity:1;transform:translate(-50%,0)}
+#handPreview .hpname{display:block;font-size:17px;font-weight:900;color:#fff;line-height:1.3;
+ overflow-wrap:anywhere;text-shadow:2px 2px 0 rgba(0,0,0,.8)}
+#handPreview .hpmeta{display:block;margin-top:2px;font-size:11.5px;font-weight:800;color:#f3e3b3}
+#handPreview .hphint{display:block;margin-top:2px;font-size:10.5px;color:#9fb0d8}
+#handPreview.cancel{border-color:#ff8a5d}
+#handPreview.cancel .hpname{color:#ffb59d}
+/* 手札チップ（自分の分は一覧ボタン） */
+button.handchip{cursor:pointer;font:inherit;width:auto;min-width:54px;
+ padding:3px 6px;border-color:#ffe9a8;color:#ffe9a8}
+button.handchip:active{transform:translateY(1px)}
+/* 選択シートののぞき見: 押している間シートが下へ退く */
+#promptWrap .sheet{transition:transform .18s ease}
+#promptWrap.peek .sheet{transform:translateY(calc(100% - 58px))}
+#promptWrap.peek{background:rgba(3,5,18,.18)}
+.promptwait{display:flex;align-items:center;gap:8px;padding:3px 5px 3px 10px}
+.promptwait .peekbtn{margin-left:auto;flex:none;min-height:34px;padding:4px 10px;
+ border-radius:5px;border:1px solid var(--goldline);background:rgba(20,28,64,.92);
+ color:#ffe9a8;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.promptwait .peekbtn:active{background:rgba(56,72,150,.95)}
+/* TURN END 確認状態 */
+#turnEnd.armed{background:linear-gradient(180deg,#ff9a4d,#c81e1e);color:#fff;
+ box-shadow:0 0 0 2px #ffb59d,0 4px 14px rgba(200,30,30,.55)}
+/* 詳細の✕はスクロールしても右上に残る */
+#detailSheet .dx{position:sticky;top:2px;float:right;margin:0 0 4px 8px}
+/* 小さい部品の当たり判定を縦に広げる（横は隣と重なるので広げない） */
+.pile,.shieldbtn,.mana{position:relative}
+.pile::after,.shieldbtn::after{content:"";position:absolute;inset:-9px -3px;z-index:4}
+.mana::after{content:"";position:absolute;inset:-8px -1px;z-index:4}
+header .hbtn{min-height:34px}
+@media (max-height:600px){header .hbtn{min-height:30px}}
 </style>
 </head>
 <body>
@@ -2440,6 +2522,7 @@ header{flex:none;height:40px}
  </div>
 
  <div id="hand" inert></div>
+ <div id="handPreview" aria-hidden="true"></div>
 
  <div id="titleWrap" class="open" role="dialog" aria-label="タイトル画面">
   <div class="tcircle" aria-hidden="true"></div>
@@ -3949,6 +4032,43 @@ function pagerHTML(page,pages,total,unit){
 function bindPager(onPage){
  document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>onPage(+b.dataset.page));
 }
+/* シートが開いた直後のタップは受け付けない。盤面をタップして
+   開いた詳細の「召喚する」や、攻撃の直後に出たブロック／
+   S・トリガー選択を、同じ勢いの二度押しで誤って押してしまう
+   のを防ぐ（閉じる・ページ送り・タブ・詳細の開閉は除く）。
+   判定は各シートのキャプチャ段階クリックで行う（末尾で結線） */
+const sheetGuardTimers={};
+function markSheetOpen(id){
+ const wrap=document.getElementById(id);
+ if(!wrap)return;
+ wrap.classList.add("sheetguard");
+ clearTimeout(sheetGuardTimers[id]);
+ sheetGuardTimers[id]=setTimeout(()=>wrap.classList.remove("sheetguard"),260);
+}
+/* 選択シートの「押している間だけ盤面を見る」ボタン。
+   対象選択中に盤面（タップ状態・パワー等）を確認でき、
+   指を離せば選択に戻る。選択自体は中断しない */
+const PEEK_BTN='<button type="button" class="peekbtn" data-peek="1" '+
+ 'aria-label="押している間だけ盤面を見る">押して盤面を見る</button>';
+function bindPeek(sheet){
+ const btn=sheet.querySelector("[data-peek]");
+ if(!btn)return;
+ const wrap=document.getElementById("promptWrap");
+ const on=e=>{e.preventDefault();wrap.classList.add("peek");};
+ const off=()=>wrap.classList.remove("peek");
+ btn.addEventListener("pointerdown",e=>{
+  try{btn.setPointerCapture(e.pointerId);}catch(err){}
+  on(e);
+ });
+ ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>
+  btn.addEventListener(ev,off));
+ btn.addEventListener("keydown",e=>{
+  if(e.key===" "||e.key==="Enter")on(e);
+ });
+ btn.addEventListener("keyup",off);
+ btn.addEventListener("click",e=>e.preventDefault());
+ btn.addEventListener("contextmenu",e=>e.preventDefault());
+}
 function cardTileHTML(c){
  /* 文明はタブで分かるのでタイル内では省き、2行の短い情報に絞る。
     名前・種族・パワー・レアリティは省略せず全文出す */
@@ -5013,7 +5133,7 @@ function chooseManaPayment(def){
    function draw(){
      const sel=untapped.filter(m=>selected.has(m.uid));
      const civOK=sel.some(m=>byId(m.defId).civ===def.civ);
-     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち</div><h2>支払うマナを選ぶ</h2>'+
+     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+PEEK_BTN+'</div><h2>支払うマナを選ぶ</h2>'+
       '<div class="sub">「'+esc(def.name)+"」（コスト"+costLabel(myKey,def)+"・"+CIV[def.civ].n+"文明）"+
       "　マナをタップして選択／解除できます。</div>"+
       '<div class="manapick">'+untapped.slice(page*per,page*per+per).map(m=>{
@@ -5054,8 +5174,10 @@ function chooseManaPayment(def){
        promptOpen=false;wrap.classList.remove("open");
        setStep("マナ支払いをキャンセルした");updateStepHint();
        await wait(220);resolve(null);};
+     bindPeek(sheet);
    }
-   sheet.scrollTop=0;wrap.classList.add("open");draw();
+   sheet.scrollTop=0;wrap.classList.remove("peek");
+   markSheetOpen("promptWrap");wrap.classList.add("open");draw();
  });
 }
 
@@ -5223,7 +5345,7 @@ function promptChoiceLocal(title,desc,options){
    let page=0;
    function draw(){
      const slice=options.slice(page*per,page*per+per);
-     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち</div><h2>'+esc(title)+"</h2>"+(desc?'<div class="sub">'+esc(desc)+"</div>":"")+
+     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+PEEK_BTN+'</div><h2>'+esc(title)+"</h2>"+(desc?'<div class="sub">'+esc(desc)+"</div>":"")+
        '<div class="actrow">'+slice.map((o,j)=>{
          const i=page*per+j;
          const main='<button class="act'+(o.primary?" primary":"")+'" data-i="'+i+'">'+esc(o.label)+(o.sub?"<small>"+esc(o.sub)+"</small>":"")+"</button>";
@@ -5253,7 +5375,10 @@ function promptChoiceLocal(title,desc,options){
      sheet.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{
        page=Math.max(0,Math.min(pages-1,page+(+b.dataset.page)));draw();
      });
+     bindPeek(sheet);
    }
+   wrap.classList.remove("peek");
+   markSheetOpen("promptWrap");
    wrap.classList.add("open");
    draw();
  });
@@ -5291,7 +5416,17 @@ async function chooseTarget(p,filterFn,title,action,amount,exclude,allowCancel){
    cands.sort((a,b)=>score(b)-score(a));
    return cands[0];
  }
- const opts=cands.map((x,i)=>({label:(x.owner===myKey?"自分":"相手")+"："+byId(x.c.defId).name+"（パワー"+powerOf(x.owner,x.c)+"）",value:i,defId:x.c.defId}));
+ /* 盤面に戻らなくても判断できるよう、状態（タップ中・召喚酔い・
+    守り等の札）も選択肢に出す。盤面そのものは「押して盤面を見る」
+    でも確認できる */
+ const opts=cands.map((x,i)=>{
+  const st=[x.c.tapped?"タップ中":"アンタップ"];
+  if(x.c.sick)st.push("召喚酔い");
+  const fl=flagsOf(x.owner,x.c);if(fl)st.push(fl);
+  if(x.c.stack.length)st.push("進化元×"+x.c.stack.length);
+  return{label:(x.owner===myKey?"自分":"相手")+"："+byId(x.c.defId).name+
+   "（パワー"+powerOf(x.owner,x.c)+"）",sub:st.join("・"),value:i,defId:x.c.defId};
+ });
  if(allowCancel)opts.push({label:"これ以上選ばない",value:-1});
  const v=await promptChoice(title,"対象をタップしてください",opts,p);
  return v<0?null:cands[v];
@@ -7980,7 +8115,8 @@ async function castSpell(p,cardInst,free,chosenMana,viaTrigger){
 
 /* ---------- 攻撃・ブロック・バトル ---------- */
 async function attack(p,attacker,target){
- await attackMain(p,attacker,target);
+ const declared=await attackMain(p,attacker,target);
+ if(declared===false)return; /* 攻撃コスト選択でやめた時は攻撃していない */
  /* ねじれる者ボーン・スライム型：相手プレイヤーを攻撃した後、自分を破壊する
     （ブロックされた場合も、攻撃宣言はプレイヤーへの攻撃なので対象） */
  if(!target&&!S.over&&S[p].zone.includes(attacker)&&
@@ -8096,29 +8232,50 @@ async function afterTriggerUse(triggerOwner){
 }
 async function attackMain(p,attacker,target){ // target: null=プレイヤー, creature=相手クリーチャー
  const o=oppOf(p),def=byId(attacker.defId);
+ const prevMainActed=S.mainActed;
  markMain(p);
+ /* 攻撃コストを払う前なら攻撃自体をやめて戻れる。
+    やめた時はメイン行動扱いも取り消す（チャージ等が再び可能） */
+ let paidAttackCost=false;
+ const cancelAttack=()=>{
+   if(S.active===p)S.mainActed=prevMainActed;
+   log("「"+def.name+"」の攻撃をやめた。");
+   setStep("「"+def.name+"」の攻撃をやめた");
+   render();return false;
+ };
  /* 攻撃コスト（憤怒の猛将ダイダロス／金剛の超人） */
  const akkw=effKw(p,attacker);
  if(akkw.attackSacrifice){
    const others=S[p].zone.filter(c=>c!==attacker);
-   if(!others.length){log("攻撃コストを払えない。");return;}
+   if(!others.length){log("攻撃コストを払えないため攻撃できない。");
+     setStep("「"+def.name+"」は攻撃コストを払えない");return cancelAttack();}
    let sac;
    if(isHuman(p)){
-     const v=await promptChoice("攻撃コスト","墓地に置く自分の他のクリーチャーを選んでください",
-       others.map((c,i)=>({label:byId(c.defId).name,sub:"パワー"+powerOf(p,c),value:i,defId:c.defId})),p);
+     const opts=others.map((c,i)=>({label:byId(c.defId).name,
+       sub:"パワー"+powerOf(p,c)+(c.tapped?"・タップ中":""),value:i,defId:c.defId}));
+     opts.push({label:"攻撃をやめる（戻る）",
+       sub:"コストを払わず、攻撃宣言を取り消す",value:-1});
+     const v=await promptChoice("攻撃コスト","墓地に置く自分の他のクリーチャーを選んでください",opts,p);
+     if(v<0)return cancelAttack();
      sac=others[v];
    }else sac=others.slice().sort((x,y)=>cardValue(byId(x.defId))-cardValue(byId(y.defId)))[0];
+   paidAttackCost=true;
    log("「"+def.name+"」の攻撃コスト：自分の「"+byId(sac.defId).name+"」を墓地に置いた。");
    setStep("攻撃コストで「"+byId(sac.defId).name+"」を墓地へ");
    await destroyCreatures([{owner:p,c:sac,cause:"effect"}]);
    if(S.over||!S[p].zone.includes(attacker))return;
  }
  if(akkw.attackDiscardHand){
-   if(!S[p].hand.length){log("攻撃コストを払えない。");return;}
+   if(!S[p].hand.length){log("攻撃コストを払えないため攻撃できない。");
+     setStep("「"+def.name+"」は攻撃コストを払えない");
+     return paidAttackCost?undefined:cancelAttack();}
    let disc;
    if(isHuman(p)){
-     const v=await promptChoice("攻撃コスト","墓地に置く手札を選んでください",
-       S[p].hand.map((c,i)=>({label:byId(c.defId).name,sub:"コスト"+byId(c.defId).cost+" / "+CIV[byId(c.defId).civ].n+"文明",value:i,defId:c.defId})),p);
+     const opts=S[p].hand.map((c,i)=>({label:byId(c.defId).name,sub:"コスト"+byId(c.defId).cost+" / "+CIV[byId(c.defId).civ].n+"文明",value:i,defId:c.defId}));
+     if(!paidAttackCost)opts.push({label:"攻撃をやめる（戻る）",
+       sub:"コストを払わず、攻撃宣言を取り消す",value:-1});
+     const v=await promptChoice("攻撃コスト","墓地に置く手札を選んでください",opts,p);
+     if(v<0)return cancelAttack();
      disc=S[p].hand[v];
    }else disc=S[p].hand.slice().sort((x,y)=>cardValue(byId(x.defId))-cardValue(byId(y.defId)))[0];
    S[p].hand.splice(S[p].hand.indexOf(disc),1);
@@ -9490,6 +9647,7 @@ function openDetail(html,anchorBottom){
     カードの効果文の長さによらず同じ場所に保つ */
  const w=document.getElementById("detailWrap");
  w.classList.toggle("handdetail",!!anchorBottom);
+ markSheetOpen("detailWrap");
  w.classList.add("open");
  document.getElementById("dX").onclick=closeDetail;
 }
@@ -9877,52 +10035,104 @@ function handLongPress(cardInst){
    要素ごとに1回だけ付ける（中身は dataset から毎回引き直す）。
    opts.contextMenu の時は右クリック／メニューキーでも長押し扱いに
    する（デッキ選択の詳細用。手札・盤面では誤爆するので使わない） */
-/* 長押し成立直後の指を離した時のクリックだけを1回抑制する。
+/* 長押しは「押した瞬間に実行」ではなく2段階にする。
+   押し続けるとバーが伸び、満ちた所で「離すと実行」の状態になる。
+   そのまま指を離せば実行、指をずらせば取り消し（タップにも
+   化けない）。タップのつもりで少し長く触れただけでは何も起きず、
+   実行直前に必ず気付いてやめられる。2本目の指が触れた時も
+   取り消す。opts.hint は実行状態で出す札（文字列か関数）。 */
+/* 長押し実行・取り消しの直後のクリックだけを1回抑制する。
    時間窓で抑制すると、詳細から戻ってすぐのタップまで食ってしまう
    ので、フラグ方式にして次の押し始め／キー操作で必ず解除する */
 let suppressNextClick=false;
+let longPressActiveEl=null; /* 別の要素に2本目が触れたら先の長押しを取り消す */
+const LONG_PRESS_MS=560;
 function bindLongPress(el,onLong,onTap,opts){
  el.onclick=()=>{
   if(suppressNextClick){suppressNextClick=false;return;}
   onTap();
  };
  el._onLong=onLong;el._lpOpts=opts;
+ if(!el.querySelector(":scope > .pressbar")){
+  const bar=document.createElement("span");bar.className="pressbar";
+  bar.setAttribute("aria-hidden","true");el.appendChild(bar);
+  const hint=document.createElement("span");hint.className="presshint";
+  hint.setAttribute("aria-hidden","true");el.appendChild(hint);
+ }
  if(el.dataset.lpBound)return;
  el.dataset.lpBound="1";
- let timer=null,startX=0,startY=0;
- const cancel=()=>{
+ let timer=null,startX=0,startY=0,activeId=null,armed=false,aborted=false;
+ const cleanup=()=>{
   if(timer)clearTimeout(timer);
-  timer=null;el.classList.remove("pressing");
+  timer=null;armed=false;aborted=false;activeId=null;
+  if(longPressActiveEl===el)longPressActiveEl=null;
+  el.classList.remove("pressing","armed");
+  if(el._lpOpts&&el._lpOpts.onEnd)el._lpOpts.onEnd(el);
  };
+ const abort=()=>{
+  if(activeId==null)return;
+  aborted=true;armed=false;
+  if(timer)clearTimeout(timer);
+  timer=null;el.classList.remove("pressing","armed");
+  suppressNextClick=true; /* ずらしてやめた時はタップにも化けない */
+  if(el._lpOpts&&el._lpOpts.onEnd)el._lpOpts.onEnd(el);
+ };
+ el._lpAbort=abort;
  el.addEventListener("pointerdown",e=>{
   suppressNextClick=false; /* 新しい押し始めは前の長押しの残りではない */
   if(e.button!=null&&e.button>0)return;
+  if(activeId!=null){abort();return;} /* 2本目の指で取り消し */
+  if(longPressActiveEl&&longPressActiveEl!==el&&longPressActiveEl._lpAbort)
+   longPressActiveEl._lpAbort();
+  longPressActiveEl=el;
+  activeId=e.pointerId;aborted=false;armed=false;
   startX=e.clientX;startY=e.clientY;
+  try{el.setPointerCapture(e.pointerId);}catch(err){}
   el.classList.add("pressing");
   timer=setTimeout(()=>{
-   timer=null;el.classList.remove("pressing");
-   suppressNextClick=true;
+   timer=null;armed=true;
+   el.classList.remove("pressing");el.classList.add("armed");
+   const hintEl=el.querySelector(":scope > .presshint");
+   const hint=el._lpOpts&&el._lpOpts.hint;
+   if(hintEl)hintEl.textContent=
+    (typeof hint==="function"?hint():hint)||"離すと実行・ずらすと取消";
+   if(el._lpOpts&&el._lpOpts.onArm)el._lpOpts.onArm(el);
    if(navigator.vibrate)try{navigator.vibrate(12);}catch(err){}
-   if(el._onLong)el._onLong();
-  },450);
+  },LONG_PRESS_MS);
  });
  el.addEventListener("pointermove",e=>{
-  if(timer&&Math.hypot(e.clientX-startX,e.clientY-startY)>12)cancel();
+  if(activeId==null||e.pointerId!==activeId||aborted)return;
+  const dist=Math.hypot(e.clientX-startX,e.clientY-startY);
+  if(dist>(armed?28:12))abort();
  });
- ["pointerup","pointercancel","pointerleave"].forEach(ev=>
-  el.addEventListener(ev,cancel));
+ el.addEventListener("pointerup",e=>{
+  if(activeId==null||e.pointerId!==activeId)return;
+  const fire=armed&&!aborted;
+  cleanup();
+  if(fire){
+   suppressNextClick=true;
+   if(el._onLong)el._onLong();
+  }
+ });
+ el.addEventListener("pointercancel",e=>{
+  if(activeId==null||e.pointerId!==activeId)return;
+  cleanup();suppressNextClick=true;
+ });
+ el.addEventListener("pointerleave",e=>{
+  if(e.pointerType==="mouse"&&activeId!=null&&e.pointerId===activeId)abort();
+ });
  el.addEventListener("keydown",e=>{
   if(e.key==="Enter"||e.key===" ")suppressNextClick=false;
  });
  el.addEventListener("contextmenu",e=>{
   e.preventDefault();
   if(el._lpOpts&&el._lpOpts.contextMenu){
-   suppressNextClick=true;
+   cleanup();suppressNextClick=true;
    if(el._onLong)el._onLong();
   }
  });
 }
-function handCardTap(cardInst){
+function handCardTap(cardInst,fromListPage){
  if(promptOpen||!S[myKey].hand.includes(cardInst))return;
  const def=byId(cardInst.defId);
  const payable=canPay(myKey,def);
@@ -9953,15 +10163,21 @@ function handCardTap(cardInst){
  openDetail(detailHead(def," / あなたの手札",{stateHTML:state})+'<div class="actrow handact">'+
   '<button class="act primary" id="dPlay" '+((myTurn&&payable&&evoOK&&sacOK&&spellOK&&afterSpellOK)?"":"disabled")+">"+
    (def.type==="creature"?"召喚する":"呪文を唱える")+"（コスト"+effCost(myKey,def)+"）"+
-   (reason?"<small>"+reason+"</small>":"<small>マナは自動で支払います（手札の長押しでも即使用）</small>")+"</button>"+
+   (reason?"<small>"+reason+"</small>":"<small>マナは自動で支払います（手札を長押しして離しても即使用）</small>")+"</button>"+
   '<button class="act" id="dPlayChoose" '+((myTurn&&payable&&evoOK&&sacOK&&spellOK&&afterSpellOK)?"":"disabled")+'>マナを選んで使う<small>'+
    ((myTurn&&payable&&evoOK&&sacOK&&spellOK&&afterSpellOK)?"支払うマナを自分で選ぶ":"使える時に選べます")+"</small></button>"+
   '<button class="act" id="dCharge" '+((myTurn&&canCharge(myKey))?"":"disabled")+">マナチャージする"+
    (S.charged?"<small>このターンは済み</small>":
     S.mainActed&&myTurn?"<small>メイン行動後は不可</small>":
     myTurn?"<small>マナに置く（1ターン1枚）</small>":"<small>"+reason+"</small>")+"</button>"+
-  '<button class="act" id="dClose">閉じる</button></div>',true);
+  /* 一覧から来た時は閉じる枠を「一覧に戻る」に替える。
+     ボタンの位置・大きさはカードによらず同じままにする */
+  (fromListPage!=null
+   ?'<button class="act" id="dBackHandList">手札一覧に戻る</button>'
+   :'<button class="act" id="dClose">閉じる</button>')+"</div>",true);
  bindClose();
+ const backList=document.getElementById("dBackHandList");
+ if(backList)backList.onclick=()=>showHandList(fromListPage);
  const charge=document.getElementById("dCharge");
  if(charge)charge.onclick=()=>{
    if(promptOpen||S.busy||S.over||!canCharge(myKey)||!S[myKey].hand.includes(cardInst))return;
@@ -9970,13 +10186,118 @@ function handCardTap(cardInst){
  };
  const play=document.getElementById("dPlay");
  if(play)play.onclick=async()=>{
-   if(!await quickPlayHand(cardInst,false))handCardTap(cardInst);
+   if(!await quickPlayHand(cardInst,false))handCardTap(cardInst,fromListPage);
  };
  const playChoose=document.getElementById("dPlayChoose");
  if(playChoose)playChoose.onclick=async()=>{
-   if(!await quickPlayHand(cardInst,true))handCardTap(cardInst);
+   if(!await quickPlayHand(cardInst,true))handCardTap(cardInst,fromListPage);
  };
 }
+/* 手札一覧。扇形で重なって選びにくい時も、タイルで1枚ずつ
+   確実に選べる。並びは手札の左から右の順のまま（位置を覚えられる）。
+   タイルをタップすると通常の手札詳細（召喚／チャージ）が開く */
+function showHandList(page){
+ if(promptOpen||!S)return;
+ page=page||0;
+ const hand=S[myKey].hand;
+ const per=pageSize("tile"),pages=Math.max(1,Math.ceil(hand.length/per));
+ page=Math.min(page,pages-1);
+ const rows=hand.slice(page*per,page*per+per).map((c,i)=>{
+   const d=byId(c.defId),idx=page*per+i;
+   const reason=quickPlayReason(c);
+   const chargeOK=canCharge(myKey)&&S.active===myKey&&!S.busy;
+   return '<button class="tile" data-hand-card="'+c.uid+'">'+
+    '<span class="gthumb civ-'+d.civ+'">'+civMarkHTML(d,"thumb")+"</span>"+
+    '<span class="tmain"><b>'+esc(d.name)+"</b><small>コスト"+effCost(myKey,d)+"・"+
+    CIV[d.civ].n+"・"+(d.type==="creature"?"パワー"+d.power:"呪文")+
+    "<br>"+esc(handTag(d))+"・左から"+(idx+1)+"枚目</small></span>"+
+    '<span class="tmark">'+(!reason?"使える":chargeOK?"チャージ可":"")+"</span></button>";
+ }).join("");
+ openDetail("<h2>あなたの手札（"+hand.length+"枚）</h2>"+
+  '<div class="sub">左から右の順に並んでいます。カードをタップすると詳細と操作（召喚／マナチャージ）が開きます。</div>'+
+  (hand.length?'<div class="tilegrid">'+rows+"</div>"
+              :'<div class="txt">手札はありません。</div>')+
+  pagerHTML(page,pages,hand.length,"枚")+
+  '<div class="actrow"><button class="act" id="dClose">閉じる</button></div>',true);
+ bindClose();
+ bindPager(d=>showHandList(page+d));
+ document.querySelectorAll("[data-hand-card]").forEach(b=>b.onclick=()=>{
+   const c=S[myKey].hand.find(x=>x.uid===+b.dataset.handCard);
+   if(c)handCardTap(c,page);
+ });
+}
+/* 手札スクラブ：手札に指を置いたまま横に滑らせると、指の下の
+   カードが1枚ずつ浮き上がって名前プレビューが出る。離した所の
+   詳細が開くので、重なった細い帯を一発で狙わなくてよい。
+   下へ大きくずらして離すと取り消し（何も開かない）。
+   その場で離せば通常のタップ／長押しとして働く。 */
+(function initHandScrub(){
+ const handEl=document.getElementById("hand");
+ const preview=document.getElementById("handPreview");
+ if(!handEl||!preview)return;
+ let scrub=null;
+ const clearScrubUI=()=>{
+  handEl.classList.remove("scrubbing");
+  handEl.querySelectorAll(".card.scrub").forEach(el=>el.classList.remove("scrub"));
+  preview.classList.remove("show","cancel");
+ };
+ const showPreview=()=>{
+  const c=S[myKey].hand[scrub.index];
+  if(!c){clearScrubUI();return;}
+  const d=byId(c.defId),reason=quickPlayReason(c);
+  preview.innerHTML='<span class="hpname">'+esc(d.name)+"</span>"+
+   '<span class="hpmeta">コスト'+effCost(myKey,d)+"・"+CIV[d.civ].n+"文明・"+
+   (d.type==="creature"?esc(d.race)+"・パワー"+d.power:"呪文")+"・"+esc(handTag(d))+
+   (reason?"":"・今すぐ使えます")+"</span>"+
+   '<span class="hphint">'+(scrub.cancelled
+     ?"取消中：このまま離すと何も開きません（戻すと選び直せます）"
+     :"離すと詳細・下へずらすと取消")+"</span>";
+  preview.classList.toggle("cancel",scrub.cancelled);
+  preview.classList.add("show");
+  handEl.querySelectorAll(".card.scrub").forEach(el=>el.classList.remove("scrub"));
+  const el=handEl.querySelector('[data-hand="'+c.uid+'"]');
+  if(el)el.classList.add("scrub");
+ };
+ handEl.addEventListener("pointerdown",e=>{
+  if(titleOpen||promptOpen||!S||e.button>0)return;
+  if(scrub){scrub.cancelled=true;if(scrub.active)showPreview();return;}
+  const cards=[...handEl.querySelectorAll("[data-hand]")];
+  if(cards.length<4)return; /* 少ない時は通常のタップで十分 */
+  const rects=cards.map(el=>el.getBoundingClientRect());
+  scrub={id:e.pointerId,startX:e.clientX,startY:e.clientY,active:false,
+   index:0,cancelled:false,lefts:rects.map(r=>r.left),
+   right:rects[rects.length-1].right,handTop:handEl.getBoundingClientRect().top};
+ });
+ handEl.addEventListener("pointermove",e=>{
+  if(!scrub||e.pointerId!==scrub.id)return;
+  const dx=e.clientX-scrub.startX,dy=e.clientY-scrub.startY;
+  if(!scrub.active){
+   if(Math.abs(dx)<=14&&dy>=-36)return;
+   scrub.active=true;handEl.classList.add("scrubbing");
+   preview.style.bottom=Math.max(120,window.innerHeight-scrub.handTop+10)+"px";
+  }
+  let idx=0;
+  scrub.lefts.forEach((left,i)=>{if(e.clientX>=left)idx=i;});
+  const cancelled=dy>48||e.clientX<scrub.lefts[0]-36||e.clientX>scrub.right+36;
+  if(idx!==scrub.index&&!cancelled&&navigator.vibrate)
+   try{navigator.vibrate(6);}catch(err){}
+  scrub.index=idx;scrub.cancelled=cancelled;
+  showPreview();
+ });
+ const finish=(e,open)=>{
+  if(!scrub||e.pointerId!==scrub.id)return;
+  const wasActive=scrub.active,idx=scrub.index,cancelled=scrub.cancelled;
+  scrub=null;clearScrubUI();
+  if(!wasActive)return; /* タップ／長押しはカード側の判定に任せる */
+  suppressNextClick=true;
+  if(open&&!cancelled){
+   const c=S[myKey].hand[idx];
+   if(c)handCardTap(c);
+  }
+ };
+ handEl.addEventListener("pointerup",e=>finish(e,true));
+ handEl.addEventListener("pointercancel",e=>finish(e,false));
+})();
 function creatureText(p,creature){
  const def=byId(creature.defId);
  const lines=kwText(def,effKw(p,creature));
@@ -10079,9 +10400,11 @@ function creatureQuickTap(p,creature){
  if(!canPlayer&&!targets.length&&!tapAbility){creatureTap(p,creature);return;}
  const def=byId(creature.defId);
  const cur=powerOf(myKey,creature),atkPw=powerOf(myKey,creature,true);
+ const costNote=kw.attackSacrifice?"攻撃コスト：自分の他のクリーチャーを1体墓地に置きます（選択画面でやめることもできます）。"
+  :kw.attackDiscardHand?"攻撃コスト：手札を1枚墓地に置きます（選択画面でやめることもできます）。":"";
  let html="<h2>"+esc(def.name)+"</h2><div class='sub'>パワー"+cur+
   (atkPw!==cur?"（攻撃時"+atkPw+"）":"")+"・シールド"+breakCount(myKey,creature)+
-  "枚ブレイク。攻撃先を選んでください。</div><div class='actrow'>";
+  "枚ブレイク。攻撃先を選んでください。"+costNote+"</div><div class='actrow'>";
  html+='<button class="act primary" id="qAtkPlayer" '+(canPlayer?"":"disabled")+">相手プレイヤーを攻撃"+
   "<small>"+(canPlayer
    ?"シールド"+breakCount(myKey,creature)+"枚ブレイク"+(S[oppKey()].shields.length?"":"／直接攻撃で勝利！")
@@ -10371,7 +10694,7 @@ function tokenHTML(p,c){
  const pwCls=pwStr.length>=6?"bpw xlong":pwStr.length>=5?"bpw long":"bpw";
  return '<button class="token'+(c.tapped?" tapped":"")+(c.sick?" sick":"")+(c.stack.length?" stacked":"")+
   (pwStr.length>=5?" pwlong":"")+fxClass(c.uid)+
-  '" data-owner="'+p+'" data-uid="'+c.uid+'" aria-label="'+esc(def.name)+'（'+esc(def.race||"")+'・パワー'+pwStr+(c.tapped?"・タップ中":"")+(c.sick?"・召喚酔い":"")+'）タップで攻撃先選択、長押しで詳細"'+fxStyle(c.uid)+'>'+
+  '" data-owner="'+p+'" data-uid="'+c.uid+'" aria-label="'+esc(def.name)+'（'+esc(def.race||"")+'・パワー'+pwStr+(c.tapped?"・タップ中":"")+(c.sick?"・召喚酔い":"")+'）タップで攻撃先選択、長押しして離すと詳細"'+fxStyle(c.uid)+'>'+
   '<span class="tilt"><span class="lay">'+
   '<span class="bcard civ-'+def.civ+'"></span>'+
   "</span>"+
@@ -10400,7 +10723,10 @@ function pileHTML(p,pre){
  const topDef=top?byId(top.defId):null;
  /* ラベル札は出さない。誰の・手札何枚かだけ左のチップにまとめ、
     山札・シールド・墓地・マナはカードの形と枚数バッジで示す */
- return '<span class="handchip">'+nameOf(p)+"<b>手札"+S[p].hand.length+"</b></span>"+
+ return (p===myKey
+   ?'<button class="handchip" data-handlist="1" aria-label="あなたの手札'+S[p].hand.length+
+     '枚の一覧を開く（多い時も1枚ずつ選べます）">'+nameOf(p)+"<b>手札"+S[p].hand.length+" ▸</b></button>"
+   :'<span class="handchip">'+nameOf(p)+"<b>手札"+S[p].hand.length+"</b></span>")+
    '<button class="pile deckpile cardback" data-deck="'+p+'" aria-label="'+nameOf(p)+'の山札の詳細（残り'+S[p].deck.length+'枚）">'+
    '<span class="countbadge">山'+S[p].deck.length+"</span></button>"+
   '<span class="shieldwrap"><button class="shieldbtn" data-shields="'+p+'" aria-label="'+nameOf(p)+'のシールドの詳細（'+S[p].shields.length+'枚）">'+
@@ -10546,7 +10872,7 @@ function render(){
    }
    if(handEl.dataset.dense==="2")nameFs=i===hn-1?9.5:nameLen<=7?11:nameLen<=10?9.5:8;
    return '<button class="card civ-'+d.civ+(playable?" playable":" dim")+fxClass(c.uid)+'" data-hand="'+c.uid+
-    '" aria-label="'+esc(d.name)+'（コスト'+effCost(myKey,d)+'）タップで詳細、長押しで即使用'+
+    '" aria-label="'+esc(d.name)+'（コスト'+effCost(myKey,d)+'）タップで詳細、長押しして離すと即使用、横に滑らせて選び直し'+
     '" style="--fan:'+angle+'deg;--fany:'+fany+'px;'+fxVar(c.uid)+'z-index:'+(i+1)+'">'+
     '<span class="top"><span class="cost'+(effCost(myKey,d)<d.cost?" reduced":"")+'" title="コスト'+costLabel(myKey,d)+'">'+effCost(myKey,d)+'</span><span class="nm" style="font-size:'+nameFs+'px">'+esc(d.name)+"</span></span>"+
     '<span class="art">'+civMarkHTML(d,"hand")+
@@ -10556,13 +10882,33 @@ function render(){
  }).join(""));
  document.getElementById("turnEnd").disabled=!(S.active===myKey&&!S.busy&&!S.over);
  updateStepHint();
- /* 手札：タップ＝詳細、長押し＝即召喚／即使用。
+ /* 手札：タップ＝詳細、長押し＝即召喚／即使用（離すと実行・
+    ずらすと取消）。横に滑らせると拾い直せる（手札スクラブ）。
     盤面：タップ＝攻撃先選択（攻撃できない時は詳細）、長押し＝詳細 */
  document.querySelectorAll("[data-hand]").forEach(el=>{
    const find=()=>S[myKey].hand.find(x=>x.uid===+el.dataset.hand);
    bindLongPress(el,
      ()=>{const c=find();if(c)handLongPress(c);},
-     ()=>{const c=find();if(c)handCardTap(c);});
+     ()=>{const c=find();if(c)handCardTap(c);},
+     {hint:()=>{const c=find();if(!c)return "離すと実行・ずらすと取消";
+       if(quickPlayReason(c))return "今は使えません・ずらすと取消";
+       return byId(c.defId).type==="creature"
+         ?"離すと召喚・ずらすと取消":"離すと唱える・ずらすと取消";},
+      /* 手札内の札はカードに切られるので、名前プレビューで知らせる */
+      onArm:()=>{const c=find();if(!c)return;
+       const preview=document.getElementById("handPreview");
+       const handEl=document.getElementById("hand");
+       if(!preview||!handEl)return;
+       const d=byId(c.defId),reason=quickPlayReason(c);
+       preview.innerHTML='<span class="hpname">'+esc(d.name)+"</span>"+
+        '<span class="hphint">'+(reason
+          ?"今は使えません（"+esc(reason)+"）・ずらすと取消"
+          :(d.type==="creature"?"離すと召喚":"離すと唱える")+"・ずらすと取消")+"</span>";
+       preview.style.bottom=Math.max(120,
+         window.innerHeight-handEl.getBoundingClientRect().top+10)+"px";
+       preview.classList.remove("cancel");preview.classList.add("show");},
+      onEnd:()=>{const preview=document.getElementById("handPreview");
+       if(preview)preview.classList.remove("show","cancel");}});
  });
  document.querySelectorAll(".token").forEach(el=>{
    const find=()=>{const p=el.dataset.owner;
@@ -10570,8 +10916,11 @@ function render(){
      return c?[p,c]:null;};
    bindLongPress(el,
      ()=>{const f=find();if(f)creatureTap(f[0],f[1]);},
-     ()=>{const f=find();if(f)creatureQuickTap(f[0],f[1]);});
+     ()=>{const f=find();if(f)creatureQuickTap(f[0],f[1]);},
+     {hint:"離すと詳細・ずらすと取消"});
  });
+ document.querySelectorAll("[data-handlist]").forEach(el=>
+   el.onclick=()=>showHandList(0));
  document.querySelectorAll("[data-grave]").forEach(el=>el.onclick=()=>graveTap(el.dataset.grave));
  document.querySelectorAll("[data-mana]").forEach(el=>el.onclick=()=>{
    const p=el.dataset.manaOwner;
@@ -10621,6 +10970,7 @@ const CHECKLIST=[
 ];
 function openList(html){
  const s=document.getElementById("listSheet");s.innerHTML=html;
+ markSheetOpen("listWrap");
  document.getElementById("listWrap").classList.add("open");
 }
 function showEffects(group,page){
@@ -10982,7 +11332,7 @@ function showDecks(side,page){
  const btns=keys.slice(page*per,page*per+per).map(k=>
    '<button class="act deckpick'+(current===k?" primary":"")+'" data-deck="'+k+
    '" aria-pressed="'+(current===k)+'" aria-label="'+esc(DECKS[k].name)+
-   '（タップで選択、長押しで詳細）" title="長押しで詳細">'+
+   '（タップで選択、長押しして離すと詳細）" title="長押しして離すと詳細">'+
    (current===k?"✓ ":"")+esc(DECKS[k].name)+"<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("");
  openList("<h2>"+(titleOpen?"CPU対戦":"デッキ選択")+"</h2>"+
   "<div class='sub'>あなたとCPUのデッキを選んで、「対戦開始」を押してください。デッキを長押しすると中身が見られます。</div>"+
@@ -11010,7 +11360,7 @@ function showDecks(side,page){
    if(deckChangeBlocked())return; /* 対戦中はここへ来ないはずだが念のため */
    if(side==="me")deckMe=b.dataset.deck;else deckCpu=b.dataset.deck;
    showDecks(side,page); /* 選ぶだけでは始めず、もう片方も選べるように画面に残る */
-  },{contextMenu:true}));
+  },{contextMenu:true,hint:"離すと中身を見る・ずらすと取消"}));
 }
 
 /* ---------- デッキ自由構築 ---------- */
@@ -11559,16 +11909,62 @@ function bindTestResults(){
  });
 }
 
+/* TURN END の誤タップ防止。まだできる行動が残っている時だけ
+   1回目で確認状態（赤くなって残り行動を表示）になり、
+   もう一度押して初めてターンが終わる。他の所を触るか
+   少し待つと確認は解ける。何も残っていなければ今まで通り1回 */
+let turnEndArmed=false,turnEndArmTimer=null;
+function disarmTurnEnd(){
+ turnEndArmed=false;
+ if(turnEndArmTimer)clearTimeout(turnEndArmTimer);
+ turnEndArmTimer=null;
+ const b=document.getElementById("turnEnd");
+ if(b){b.classList.remove("armed");b.innerHTML="TURN<br>END";}
+}
+function remainingActions(){
+ const parts=[];
+ if(canCharge(myKey)&&S[myKey].hand.length)parts.push("マナチャージ");
+ const playable=S[myKey].hand.filter(c=>!quickPlayReason(c)).length;
+ if(playable)parts.push("使える手札"+playable+"枚");
+ const attackers=S[myKey].zone.filter(c=>
+   (canAttackPlayer(myKey,c)&&!tauntBlocksPlayer(myKey,c))||
+   (canAttackCreature(myKey,c)&&attackableTargets(myKey,c).length)).length;
+ if(attackers)parts.push("攻撃できるモンスター"+attackers+"体");
+ const tapAbilities=S[myKey].zone.filter(c=>
+   !c.tapped&&(!c.sick||effKw(myKey,c).speedAttacker)&&
+   effEffects(myKey,c,"tap").length).length;
+ if(tapAbilities)parts.push("タップ能力"+tapAbilities+"体");
+ return parts;
+}
+document.addEventListener("pointerdown",e=>{
+ if(turnEndArmed&&!e.target.closest("#turnEnd"))disarmTurnEnd();
+},true);
 document.getElementById("turnEnd").onclick=()=>{
- if(S.active!==myKey||S.busy||S.over)return;
+ if(S.active!==myKey||S.busy||S.over){disarmTurnEnd();return;}
  const must=S[myKey].zone.filter(c=>(effKw(myKey,c).mustAttack||S.mustAttackNext===myKey)&&
    (canAttackCreature(myKey,c)||canAttackPlayer(myKey,c))&&
    (attackableTargets(myKey,c).length||canAttackPlayer(myKey,c)));
  if(must.length){
+   disarmTurnEnd();
    toast("「"+byId(must[0].defId).name+"」は可能なら攻撃しなければなりません");
    log("「"+byId(must[0].defId).name+"」は可能なら毎ターン攻撃する。先に攻撃してください。");
    render();return;
  }
+ if(!turnEndArmed){
+   const rest=remainingActions();
+   if(rest.length){
+     turnEndArmed=true;
+     const b=document.getElementById("turnEnd");
+     b.classList.add("armed");b.innerHTML="本当に<br>終了？";
+     setStep("まだ"+rest.join("・")+"が残っています。もう一度TURN ENDを押すとターン終了");
+     updateStepHint();
+     if(navigator.vibrate)try{navigator.vibrate(10);}catch(err){}
+     if(turnEndArmTimer)clearTimeout(turnEndArmTimer);
+     turnEndArmTimer=setTimeout(disarmTurnEnd,3200);
+     return;
+   }
+ }
+ disarmTurnEnd();
  doAction({kind:"endTurn"});
 };
 document.getElementById("stepNow").onclick=()=>showLogHistory(0);
@@ -11616,9 +12012,9 @@ function guidePages(){
   {title:"画面の見方",html:
    row("シールド","裏向きのカード5枚があなたの守りです。割れたシールドは手札に加わり、S・トリガーならその場で無料で使えます。")+
    row("マナ","チャージしたカードが並びます。右の丸は「使えるマナ／合計」です。支払いに使うとタップされて使用済みになります。")+
-   row("バトルゾーン","中央のモンスターです。大きい数字はパワー、左上はコストです。攻撃できるモンスターはタップで攻撃先を選べます。長押しで名前・種族・効果の全文が見られます。")+
-   row("手札","下のカードです。金色に光っているカードは今すぐ使えます。タップで詳細、長押しでそのまま召喚／使用できます（支払うマナは自動で選びます）。")+
-   row("TURN END と中央バー","右の金のボタンでターンを終えます。中央バーには今起きたことが出て、タップすると履歴が見られます。")},
+   row("バトルゾーン","中央のモンスターです。大きい数字はパワー、左上はコストです。攻撃できるモンスターはタップで攻撃先を選べます。長押しするとバーが伸び、「離すと詳細」になってから指を離すと名前・種族・効果の全文が見られます（指をずらすと取り消し）。")+
+   row("手札","下のカードです。金色に光っているカードは今すぐ使えます。タップで詳細、長押しでそのまま召喚／使用できます（支払うマナは自動で選びます）。長押しはバーが満ちて「離すと召喚」になってから離すと実行され、指をずらせば取り消せます。手札が多い時は、指を横に滑らせて1枚ずつ拾うか、左下の「手札▸」から一覧で選べます。")+
+   row("TURN END と中央バー","右の金のボタンでターンを終えます。まだ攻撃や召喚が残っている時は、誤って終わらないよう「本当に終了？」と確認が出るので、もう一度押してください。中央バーには今起きたことが出て、タップすると履歴が見られます。対象選択の画面では「押して盤面を見る」を押している間だけ盤面を確認できます。")},
   {title:"ターンの流れ",html:
    row("1. ドローとアンタップ","ターン開始に1枚引き、自分のモンスターとマナが全部起きます（先攻1ターン目だけドローなし）。")+
    row("2. マナチャージ","手札を1枚マナに置きます。1ターンに1枚までで、召喚や攻撃の前にだけできます。")+
@@ -12358,7 +12754,7 @@ function showPvpDecks(page){
  const btns=keys.slice(page*per,page*per+per).map(k=>
   '<button class="act deckpick'+(PVP.deckKey===k?" primary":"")+'" data-pvp-deck="'+k+
   '" aria-pressed="'+(PVP.deckKey===k)+'" aria-label="'+esc(DECKS[k].name)+
-  '（タップで選択、長押しで詳細）" title="長押しで詳細">'+
+  '（タップで選択、長押しして離すと詳細）" title="長押しして離すと詳細">'+
   (PVP.deckKey===k?"✓ ":"")+esc(DECKS[k].name)+
   "<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("");
  openList("<h2>対人戦のデッキ選択</h2><div class='sub'>保存デッキ・構築デッキ・既定デッキから選べます。"+
@@ -12379,7 +12775,7 @@ function showPvpDecks(page){
    else if(PVP.isHost)pvpSendLobby();
    else pvpSend({kind:"deckName",deckName:PVP.myDeckName});
    showPvpLobby();
-  },{contextMenu:true}));
+  },{contextMenu:true,hint:"離すと中身を見る・ずらすと取消"}));
 }
 function pvpValidDeckIds(ids){
  if(!Array.isArray(ids)||ids.length!==40)return null;
@@ -13247,6 +13643,23 @@ document.getElementById("goTitleBtn").onclick=()=>{
  else showTitle();
 };
 document.getElementById("btnMenu").onclick=showMenu;
+/* シートが開いた直後（260ms）の実行系ボタンは受け付けない。
+   開くきっかけのタップの勢いの二度押しで、召喚・ブロック・
+   降参などを誤って確定しないため。閉じる・ページ送り・タブ・
+   詳細の開閉・のぞき見は即座に効く */
+["detailWrap","promptWrap","listWrap"].forEach(id=>{
+ const wrap=document.getElementById(id);
+ wrap.addEventListener("click",e=>{
+  if(!wrap.classList.contains("sheetguard"))return;
+  const btn=e.target.closest("button");
+  if(!btn)return;
+  if(btn.id==="dX"||btn.id==="dClose"||btn.id==="listClose"||
+     btn.hasAttribute("data-page")||btn.hasAttribute("data-detail-i")||
+     btn.hasAttribute("data-peek")||
+     btn.classList.contains("tabbtn")||btn.classList.contains("fchip"))return;
+  e.preventDefault();e.stopPropagation();
+ },true);
+});
 document.getElementById("detailWrap").addEventListener("click",e=>{if(e.target.id==="detailWrap")closeDetail();});
 document.getElementById("listWrap").addEventListener("click",e=>{
  if(e.target.id!=="listWrap")return;
