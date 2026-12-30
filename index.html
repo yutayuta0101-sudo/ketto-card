@@ -11,9 +11,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--gold:#f5c542;--ink:#eef2ff;--mut:#9fb0d8;--panel:rgba(16,22,48,.82);--line:rgba(140,170,255,.28)}
 html,body{margin:0;height:100%}
-body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;background:#070b1e;color:var(--ink);overflow:hidden;
- padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-#app{max-width:480px;margin:0 auto;height:calc(100dvh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-direction:column;position:relative;
+body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;background:#070b1e;color:var(--ink);overflow:hidden}
+#app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;position:relative;
  background:radial-gradient(ellipse 90% 34% at 50% 38%,rgba(64,90,200,.55),transparent 70%),
  radial-gradient(ellipse 120% 60% at 50% 110%,rgba(120,40,160,.35),transparent 60%),
  linear-gradient(180deg,#0a1030,#131a44 45%,#0a0f2c)}
@@ -229,7 +228,7 @@ header{position:relative;z-index:5}
 #turnEnd{min-height:56px;padding:6px 18px;border:none;border-radius:0;
  clip-path:polygon(14% 0,86% 0,100% 50%,86% 100%,14% 100%,0 50%)}
 /* 手札は手前で大きく、扇状に持つ見え方。下部は切らさない */
-#hand{flex:none;position:relative;z-index:4;gap:5px;padding:8px 6px 10px;
+#hand{flex:none;position:relative;z-index:4;gap:5px;padding:8px 6px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  background:linear-gradient(180deg,rgba(6,10,30,0),rgba(6,10,30,.88) 34%);
  border-top:1px solid rgba(245,197,66,.35)}
 .card{width:var(--cw,70px);height:var(--ch,112px);transform:rotate(var(--fan,0deg)) translateY(var(--fany,0px));
@@ -2151,14 +2150,14 @@ header{flex:none;height:40px}
 </head>
 <body>
 <div id="app">
- <header>
+ <header id="appHeader" inert>
   <span class="turn" id="turnLabel">ターン1</span>
   <span class="phase" id="phaseLabel"></span>
   <button class="hbtn" id="btnSpeed" aria-label="演出速度を切り替える">ゆっくり</button>
   <button class="hbtn" id="btnMenu" aria-label="メニュー（遊び方・対戦記録・図鑑・デッキ・テスト・再戦・降参・設定）">☰</button>
  </header>
 
- <div id="table">
+ <div id="table" inert>
  <div class="arena" aria-hidden="true"></div>
  <section class="side" id="oppSide">
   <div class="pilerow" id="oppPiles"></div>
@@ -2178,7 +2177,7 @@ header{flex:none;height:40px}
  </section>
  </div>
 
- <div id="hand"></div>
+ <div id="hand" inert></div>
 
  <div id="titleWrap" class="open" role="dialog" aria-label="タイトル画面">
   <div class="tcircle" aria-hidden="true"></div>
@@ -3056,9 +3055,10 @@ function validSavedDeck(d){
  if(!d||typeof d!=="object"||!Array.isArray(d.ids)||d.ids.length!==40)return null;
  const counts={};
  for(const id of d.ids){
-   if(typeof id!=="string"||!DM_CARDS.some(c=>c.id===id))return null;
-   counts[id]=(counts[id]||0)+1;
-   if(counts[id]>4)return null;
+   const def=typeof id==="string"?DM_CARDS.find(c=>c.id===id):null;
+   if(!def)return null;
+   counts[def.name]=(counts[def.name]||0)+1;
+   if(counts[def.name]>4)return null; /* 再録も同名4枚まで（構築画面と同基準） */
  }
  const name=(typeof d.name==="string"?d.name.trim():"").slice(0,24);
  return {name:name||"自作デッキ",ids:d.ids.slice()};
@@ -3492,15 +3492,30 @@ function effText(e){
   kachuaSummon:"山札を見て、ドラゴンを1体バトルゾーンに出す。その後、山札をシャッフルする。そのドラゴンは「スピードアタッカー」を得て、このターンの終わりに破壊される",
   oppMaySummonFromHand:"相手は、自分の手札からクリーチャーを1体バトルゾーンに出してもよい",
   lifeCharger:"このターン、自分のクリーチャーが墓地に置かれる時、かわりにマナゾーンに置く",
-  powerCharger:"このターンの終わりまで、自分のクリーチャーはすべてパワー+"+a+"される"};
+  powerCharger:"このターンの終わりまで、自分のクリーチャーはすべてパワー+"+a+"される",
+   destroyMinPower:"バトルゾーンでパワーの一番小さなクリーチャーを1体選んで持ち主の墓地に置く",
+   selfToGrave:"このクリーチャーを墓地に置く"};
  if(e.label)return e.label;
- return (e.turbo?"ターボラッシュ：":"")+(TRIG[e.trigger]?TRIG[e.trigger]+"：":"")+(map[e.action]||e.action)+(e.optional?"（してもよい）":"");
+ return (e.turbo?"ターボラッシュ：":"")+(TRIG[e.trigger]?TRIG[e.trigger]+"：":"")+(map[e.action]||"効果を解決する")+(e.optional?"（してもよい）":"");
 }
 function cardText(def){
  const lines=kwText(def);
  (def.effects||[]).forEach(e=>lines.push(effText(e)));
  return lines.length?lines.join("\n"):"（効果なし）";
 }
+/* 表示カバレッジの自己点検：効果文に内部idが漏れたり、
+   キーワード持ちなのに説明が空のカードがあればコンソールに出す */
+(function checkTextCoverage(){
+ const bad=[];
+ CARDS.forEach(d=>{
+   (d.effects||[]).forEach(e=>{
+     if(effText(e).includes(e.action))bad.push(d.name+":"+e.action);
+   });
+   if(d.kw&&Object.keys(d.kw).length&&!kwText(d).length)
+     bad.push(d.name+":kw");
+ });
+ if(bad.length)console.warn("表示文が不足しているカード:",bad);
+})();
 
 /* ---------- 状態 ---------- */
 let uid=1;
@@ -3746,10 +3761,27 @@ function toast(m){const t=document.getElementById("toast");t.textContent=m;t.cla
 
 /* ---------- 演出・効果音 ---------- */
 let skipFx=false,soundOn=true,audioCtx=null,difficulty="normal";
+const PREF_STORAGE_KEY="duema-proto:prefs:v1";
+function savePrefs(){
+ storageSet(PREF_STORAGE_KEY,JSON.stringify(
+  {sound:soundOn,fx:fxSpeed,diff:difficulty}));
+}
 /* 演出速度：既定はゆっくり。wait・バナー・CSSアニメーションが同じ倍率で伸縮する */
 const FX_SPEEDS={slow:{label:"ゆっくり",mult:1.6},
  normal:{label:"普通",mult:1},fast:{label:"速い",mult:.55}};
 let fxSpeed="slow";
+(function loadPrefs(){
+ try{
+  const raw=storageGet(PREF_STORAGE_KEY);
+  if(!raw)return;
+  const o=JSON.parse(raw);
+  if(o&&typeof o==="object"){
+   if(typeof o.sound==="boolean")soundOn=o.sound;
+   if(FX_SPEEDS[o.fx])fxSpeed=o.fx;
+   if(["weak","normal","strong"].includes(o.diff))difficulty=o.diff;
+  }
+ }catch(e){}
+})();
 function fxMult(){return FX_SPEEDS[fxSpeed].mult;}
 function applyFxSpeed(){
  document.documentElement.style.setProperty("--fxmult",fxMult());
@@ -4329,9 +4361,9 @@ function sharedKw(p,creature){
  }
  return kw;
 }
-/* 単色応援：マナゾーンのカードがすべてその文明か（マナが無い時は不成立） */
+/* 単色応援：マナゾーンのカードがすべてその文明か（マナ0枚でも成立） */
 function monoMana(p,civ){
- return S[p].mana.length>0&&S[p].mana.every(m=>byId(m.defId).civ===civ);
+ return S[p].mana.every(m=>byId(m.defId).civ===civ);
 }
 function effKw(p,creature){
  const def=byId(creature.defId);
@@ -4830,6 +4862,8 @@ function promptChoice(title,desc,options,decider){
  if(pvpInMatch()&&decider&&decider!=="local"){
    const seq=++PVP.choiceSeq;
    if(decider!==myKey){
+     /* 相手の選択値が選択肢に含まれるか検証する（改造・ずれ対策） */
+     PVP.choiceExpected.set(seq,options.map(o=>JSON.stringify(o.value)));
      setStep("相手の選択待ち："+title);
      updateStepHint();
      return pvpWaitChoice(seq);
@@ -5242,17 +5276,22 @@ async function destroyBatch(entries,pigs){
  if(deaths.length)se("destroy");else if(outs.length)se("effect");
  if(moving.length)await wait(entries.length>1?620:540);
 }
-async function resolveDestroyTriggers(pigs){
- /* ターン・プレイヤーの破壊時効果を先に、同じプレイヤーのものは
+let activeTriggerQueue=null;
+async function resolveTriggerQueue(items,title){
+ /* 誘発効果の待機列。解決中に新たに誘発した効果はこの列に戻り、
+    ターン・プレイヤーのものを先に、同じプレイヤーのものは
     好きな順番で解決する（プレイヤーは選べる） */
- const pending=pigs.slice();
+ if(activeTriggerQueue){activeTriggerQueue.push.apply(activeTriggerQueue,items);return;}
+ const pending=items.slice();
+ activeTriggerQueue=pending;
+ try{
  while(pending.length&&!S.over){
    const turnSide=pending.filter(x=>x.owner===S.active);
    const pool=turnSide.length?turnSide:pending;
    let item;
    if(isHuman(pool[0].owner)&&pool.length>1){
-     const v=await promptChoice("破壊時効果の順番",
-       "同時に誘発した破壊時効果を、解決したい順に選んでください（残り"+pool.length+"件）",
+     const v=await promptChoice(title||"誘発効果の順番",
+       "同時に誘発した効果を、解決したい順に選んでください（残り"+pool.length+"件）",
        pool.map((x,i)=>({label:"「"+byId(x.c.defId).name+"」："+effText(x.e),
          value:i,defId:x.c.defId})),pool[0].owner);
      item=pool[v];
@@ -5262,6 +5301,10 @@ async function resolveDestroyTriggers(pigs){
    pending.splice(pending.indexOf(item),1);
    await applyEffect(item.owner,item.e,item.c);
  }
+ }finally{activeTriggerQueue=null;}
+}
+async function resolveDestroyTriggers(pigs){
+ await resolveTriggerQueue(pigs,"破壊時効果の順番");
 }
 async function destroyCreatures(entries){
  const pigs=[];
@@ -6783,7 +6826,9 @@ async function applyEffect(p,e,source,skipOptional){
       }
     }else{
       const sorted=S[p].deck.slice().sort((x,y)=>cardValue(byId(y.defId))-cardValue(byId(x.defId)));
-      const take=Math.min(4,sorted.length);
+      /* 好きな枚数選べる効果。CPUも上限なしで、価値の高い順に
+         山札切れにならない範囲（残り5枚は残す）で取る */
+      const take=Math.max(0,Math.min(sorted.length-5,10));
       for(let i=0;i<take;i++){
         const c=sorted[i];
         S[p].deck.splice(S[p].deck.indexOf(c),1);picked.push(c);
@@ -7449,14 +7494,9 @@ async function putIntoZone(owner,inst,opts){
  render();await wait(620);
  const watchers=collectEnterWatchers(owner,inst);
  await checkPowerZero();
- for(const e of effEffects(owner,inst,"cip")){
-   if(S.over)break;
-   if(S[owner].zone.includes(inst))await applyEffect(owner,e,inst);
- }
- for(const w of watchers){
-   if(S.over)break;
-   if(S[w.owner].zone.includes(w.c))await applyEffect(w.owner,w.e,w.c);
- }
+ await resolveTriggerQueue(
+   effEffects(owner,inst,"cip").map(e=>({owner:owner,c:inst,e:e})).concat(watchers),
+   "登場時効果の順番");
  render();
  return inst;
 }
@@ -7523,11 +7563,9 @@ async function summon(p,cardInst,free,chosenMana,chosenBase,deferCip){
    render();
    return cipList.map(e=>({owner:p,c:cardInst,e:e})).concat(enterWatchers);
  }
- for(const e of cipList)await applyEffect(p,e,cardInst);
- for(const w of enterWatchers){
-   if(S.over)break;
-   if(S[w.owner].zone.includes(w.c))await applyEffect(w.owner,w.e,w.c);
- }
+ await resolveTriggerQueue(
+   cipList.map(e=>({owner:p,c:cardInst,e:e})).concat(enterWatchers),
+   "登場時効果の順番");
  render();
  return true;
 }
@@ -9259,7 +9297,8 @@ function civMarkHTML(def,mode){
      盤面・手札・詳細はすぐ出す。復号は全部非同期にして操作を止めない */
   const lazy=(mode==="thumb"||mode==="mana"||mode==="grave"||mode==="pick"||
    (titleOpen&&(mode==="hand"||mode==="board")));
-  const img='<img class="artimg" src="'+ART_SRC[def.id]+'" alt="" draggable="false"'+
+  const alt=(mode==="detail"||mode==="board"||mode==="hand")?esc(def.name)+"の絵":"";
+  const img='<img class="artimg" src="'+ART_SRC[def.id]+'" alt="'+alt+'" draggable="false"'+
    ' decoding="async"'+(lazy?' loading="lazy" fetchpriority="low"':"")+">";
   if(mode==="thumb")return img+'<span class="thumbcost" aria-hidden="true">'+def.cost+"</span>";
   return img;
@@ -9381,6 +9420,26 @@ function kwChips(def,kw){
  if(k.grantSpeedDragon)out.push("ドラゴンにスピードアタッカー");
  if(k.sTriggerSpellReturnHand)out.push("S・トリガー呪文が手札へ");
  if(k.watchOppTriggerDraw)out.push("相手のS・トリガーでドロー");
+ if(k.watchOwnAttackTap)out.push("自分の攻撃時に相手をタップ");
+ if(k.battleVsDragon)out.push("ドラゴンとバトル時パワー+"+k.battleVsDragon);
+ if(k.blockedManaAccel)out.push("ブロック時にマナ加速");
+ if(k.cantBeAttackedByDragon)out.push("ドラゴンに攻撃されない");
+ if(k.dragonManaReplace)out.push("破壊時にマナへ（ドラゴン）");
+ if(k.enterPowerBuff)out.push("登場監視でパワー+"+k.enterPowerBuff);
+ if(k.selfGraveOnOtherEnter)out.push("他の登場で墓地へ");
+ if(k.spellCastPower)out.push("呪文でパワー+"+k.spellCastPower);
+ if(k.turnEndUntapSelf||k.turnEndUntapMandatory)out.push("ターン終了時にアンタップ");
+ if(k.turnEndUntapIfNoShield)out.push("シールド0で終了時アンタップ");
+ if(k.unblockableIfOthers)out.push("仲間が多いとブロックされない");
+ if(k.watchDragonEnterDestroyMin)out.push("ドラゴン登場で最小パワーを墓地へ");
+ if(k.watchDragonEnterMana)out.push("ドラゴン登場でマナ加速");
+ if(k.condPower)out.push("仲間がいればパワー+"+k.condPower.amount);
+ if(k.condAttackPower)out.push("仲間がいれば攻撃中パワー+"+k.condAttackPower.amount);
+ if(k.condPowerAttackerCiv)out.push("仲間がいればパワーアタッカー");
+ if(k.gravePower)out.push("墓地の数で攻撃中パワー上昇");
+ if(k.loneCivPowerAttacker)out.push("単騎で強化");
+ if(k.attackPowerPerOwn||k.attackPowerPerOtherOwn||k.attackPowerPerTappedOwn||k.attackPowerPerRaceOther)
+   out.push("攻撃中、仲間の数でパワー上昇");
  return out;
 }
 function stateHTML(rows){
@@ -9834,17 +9893,121 @@ function shieldTap(p){
 }
 
 /* ---------- 描画 ---------- */
+
+/* 手札の札：キーワード全文ではなく短い札を出す（DM-08型含む全種）。
+   効果のみのカードも効果の種類が分かる札にする */
+function handTag(d){
+ const k=d.kw||{};
+ if(d.evo)return "進化";
+ if(k.blocker)return "ブロッカー";
+ if(k.wBreaker)return "Wブレイク";
+ if(k.tBreaker)return "Tブレイク";
+ if(k.crewBreaker||k.crewBreakers)return "クルー破壊";
+ if(k.sTrigger)return "Sトリガー";
+ if(k.powerAttacker)return "パワーUP";
+ if(k.slayer||k.slayerCivs)return "スレイヤー";
+ if(k.survivor)return "サバイバー";
+ if(k.saver||k.savers)return "セイバー";
+ if(k.speedAttacker)return "スピード";
+ if(k.stealth||k.stealths)return "ステルス";
+ if(k.charger)return "チャージャー";
+ if(k.dragonBlocker)return "ドラゴン守り";
+ if(k.watchOwnAttackTap)return "攻撃時タップ";
+ if(k.turboKw||k.turboUntapOthers||k.turboDestroyOnUnblocked||k.turboGrantSpeedOwn)
+   return "ターボ";
+ if(k.cantAttack)return "攻撃不可";
+ if(k.unblockable||k.unblockableByPower||k.unblockableByCiv||
+    k.unblockableByPowerAtLeast||k.unblockableIfOthers||k.raceUnblockable||
+    k.raceUnblockables)return "すり抜け";
+ if(k.cantBlock)return "ブロック不可";
+ if(k.cantBeAttacked||k.cantBeAttackedByCivs||k.cantBeAttackedByDragon||
+    k.immuneCiv)return "狙われない";
+ if(k.cantAttackPlayer)return "守りのみ";
+ if(k.cantAttackCreature)return "プレイヤーのみ";
+ if(k.attackUntapped||k.attackUntappedCiv||k.attackUntappedCivs)return "アンタップ攻";
+ if(k.mustAttack)return "強制攻撃";
+ if(k.watchEnter||k.watchGrave||k.watchOppTriggerDraw)return "監視ドロー";
+ if(k.watchDragonEnterDestroyMin||k.watchDragonEnterMana)return "ドラゴン監視";
+ if(k.spellLockCiv)return "呪文封じ";
+ if(k.sTriggerLockCiv||k.sTriggerLockAll)return "トリガー封じ";
+ if(k.costReduceCreature||k.costReduceSpell||k.costReduceRace||k.costReduceRaces)
+   return "コスト減";
+ if(k.costUpCiv||k.costUpCivs)return "コスト増";
+ if(k.monoPower||k.monoPowers||k.monoBlocker||k.monoWBreaker)return "単色応援";
+ if(k.auraAll||k.auraAlls)return "全体強化";
+ if(k.staticBuff||k.staticBuffs||k.grantBlockerCiv||k.grantUnblockableCiv||
+    k.grantSlayerRace||k.grantSlayerAll||k.grantSpeedDragon||k.grantTapCiv||
+    k.grantTapCivs)return "仲間強化";
+ if(k.shieldReplace||k.chooseBrokenShield||k.shieldBurnBreak||
+    k.untapOnTriggerUse||k.blockedBreak)return "シールド系";
+ if(k.returnHand||k.replaceDiscardHand||k.graveReturnCiv)return "手札に戻る";
+ if(k.toMana||k.graveManaCiv||k.dragonManaReplace)return "マナへ";
+ if(k.toShield)return "シールドへ";
+ if(k.battleSelfDestroy||k.selfDestroyAfterPlayerAttack||k.loneTurnEndGrave||
+    k.selfGraveOnOtherEnter)return "自壊";
+ if(k.turnEndUntapSelf||k.turnEndUntapMandatory||k.turnEndUntapIfNoShield||
+    k.blockUntap)return "終了時立つ";
+ if(k.turnEndReturnHand)return "終了時手札へ";
+ if(k.blockerAfterOppPlay||k.blockerIfNoShield)return "後から守り";
+ if(k.noShieldBonus||k.noShieldPowerW)return "シールド0強化";
+ if(k.extraDraw)return "追加ドロー";
+ if(k.castSacrificeCiv)return "追加コスト";
+ if(k.boomerang)return "マナへ戻る";
+ if(k.summonAfterSpell)return "呪文後召喚";
+ if(k.discardToZone)return "捨てて登場";
+ if(k.evoAnyBase)return "進化元";
+ if(k.evoEnterTapped)return "進化タップ";
+ if(k.tauntRace)return "挑発";
+ if(k.attackSacrifice||k.attackDiscardHand)return "攻撃コスト";
+ if(k.onlyAttackBlocker)return "守りだけ攻";
+ if(k.blockNoBattle||k.blockNoBattleBlocker)return "バトルなし";
+ if(k.manaProtect)return "マナ保護";
+ if(k.sTriggerSpellReturnHand)return "呪文手札へ";
+ if(k.blockedManaAccel)return "ブロック加速";
+ if(k.enterPowerBuff||k.spellCastPower)return "パワーUP";
+ if(k.attackLockMinPower)return "攻撃封じ";
+ if(Object.keys(k).length)return "特殊能力";
+ const e=(d.effects||[])[0];
+ if(e){
+  const m={draw:"ドロー",destroy:"破壊",destroyAll:"全体破壊",bounce:"バウンス",
+   bounceAll:"全体バウンス",tapCreature:"タップ",tapAll:"全体タップ",
+   untap:"アンタップ",untapAllOwn:"全アンタップ",manaAccel:"マナ加速",
+   search:"サーチ",searchAny:"サーチ",recoverGrave:"墓地回収",
+   discardRandom:"ハンデス",discardChoice:"ハンデス",burnShield:"シールド焼き",
+   addShield:"シールド追加",shieldToHand:"シールド回収",powerMinus:"パワー減",
+   powerPlus:"パワーUP",grantUnblockable:"すり抜け付与",edictDestroy:"除去",
+   sacrificeOwn:"生け贄",manaToHand:"マナ回収",graveToMana:"墓地マナ化",
+   handToMana:"手札マナ化",oppManaToGrave:"マナ破壊",diamondCutter:"一斉攻撃",
+   blackSlayer:"黒スレイヤー",drawIfRace:"ドロー",deckTop:"山札送り"};
+  if(m[e.action])return m[e.action];
+  return "効果あり";
+ }
+ return CIV[d.civ].n+"文明";
+}
 function flagsOf(p,c){
  const kw=effKw(p,c),f=[];
- if(kw.blocker)f.push("ブロッカー");
+ if(kw.blocker||kw.dragonBlocker||kw.blockerCivs)
+   f.push(kw.dragonBlocker&&!kw.blocker?"ドラゴン守り":"ブロッカー");
  if(kw.tBreaker)f.push("T・ブレイカー");
  else if(kw.wBreaker)f.push("W・ブレイカー");
  else if(kw.crewBreaker)f.push("クルー・ブレイカー");
- if(kw.slayer)f.push("スレイヤー");
+ if(kw.slayer||kw.slayerCivs)f.push("スレイヤー");
  if(kw.survivor)f.push("サバイバー");
  if(kw.saver)f.push("セイバー");
  if(kw.speedAttacker)f.push("スピードアタッカー");
- return f.join("・");
+ if(kw.unblockable||kw.unblockableByPower||kw.unblockableByCiv||
+    kw.unblockableByPowerAtLeast||kw.unblockableIfOthers)f.push("すり抜け");
+ if(kw.cantAttack)f.push("攻撃不可");
+ else if(kw.cantAttackPlayer)f.push("守りのみ");
+ if(kw.cantBeAttacked||kw.cantBeAttackedByCivs||kw.cantBeAttackedByDragon||
+    kw.immuneCiv)f.push("狙われない");
+ if(kw.stealth||kw.stealths)f.push("ステルス");
+ if(kw.cantBlock)f.push("ブロック不可");
+ if(kw.mustAttack)f.push("強制攻撃");
+ if(kw.attackUntapped||kw.attackUntappedCiv||kw.attackUntappedCivs)
+   f.push("アンタップ攻");
+ if(kw.powerAttacker)f.push("攻+"+kw.powerAttacker);
+ return f.slice(0,3).join("・");
 }
 function tokenHTML(p,c){
  const def=byId(c.defId);
@@ -9994,44 +10157,7 @@ function render(){
    /* キーワード札: 絵の上端に見える幅いっぱいで表示し、省略記号は使わない。
       札に収まる字の大きさを計算し、6.5px未満になる密集時だけ
       意味の分かる短い表記（守り／W破／S発動 等）に切り替える */
-   let tag=(kwText(d)[0]||CIV[d.civ].n+"文明").replace(/（.*?）/g,"")
-    .replace("パワーアタッカー","パワーUP").replace("スピードアタッカー","スピード")
-    .replace("・ブレイカー","ブレイク").replace("クルーブレイク","クルー破壊")
-    .replace("S・トリガー","Sトリガー")
-    .replace("進化クリーチャー","進化")
-    .replace("相手プレイヤーを攻撃できない","守りのみ")
-    .replace("タップされていないクリーチャーを攻撃できる","アンタップ攻")
-    .replace("可能なら毎ターン攻撃する","強制攻撃")
-    .replace(/パワー\d+以下のクリーチャーにブロックされない/,"すり抜け")
-    .replace(/自分の他のクリーチャーが\d+体以上いればブロックされない/,"群れで通る")
-    .replace("ブロックされない","すり抜け")
-    .replace("ブロックできない","ブロック不可")
-    .replace("攻撃できない","攻撃不可")
-    .replace("攻撃されない","狙われない")
-    .replace(/セイバー：.*/,"セイバー")
-    .replace("墓地に置かれるかわりに手札に戻る","手札に戻る")
-    .replace("破壊されるかわりに手札に戻る","手札に戻る")
-    .replace("墓地に置かれるかわりにマナゾーンに置かれる","マナへ")
-    .replace("破壊された時、マナゾーンに置かれる","マナへ")
-    .replace("バトルの後、このクリーチャーを破壊する","バトル後自壊")
-    .replace(/このクリーチャーを含む、自分の(.+?)クリーチャーはパワー.*/,"$1全体UP")
-    .replace("自分のターンの終わりに、このクリーチャーをアンタップしてもよい","終了時立つ")
-    .replace(/自分の(.+?)がいれば、攻撃中パワー.*/,"$1で攻撃UP")
-    .replace(/自分の(.+?)がいればパワー.*/,"$1でパワーUP")
-    .replace(/攻撃中、自分の墓地の(.+?)文明カード1枚につきパワー.*/,"墓地で攻UP")
-    .replace(/自分のマナゾーンのカードがすべて.+?文明の間、パワー.*/,"単色パワーUP")
-    .replace(/自分のマナゾーンのカードがすべて.+?文明の間、「ブロッカー」を得る/,"単色ブロッカー")
-    .replace(/自分のマナゾーンのカードがすべて.+?文明の間、「Wブレイク」を得る/,"単色W破")
-    .replace(/自分の他の.+?文明クリーチャー1体につきパワー.*/,"仲間でUP")
-    .replace(/自分の他の.+?文明クリーチャーは「ブロッカー」を得る/,"仲間ブロッカー")
-    .replace(/自分の他の.+?文明クリーチャーはすり抜け/,"仲間すり抜け")
-    .replace(/自分の他の.+?文明クリーチャーが墓地に置かれる時、かわりに手札に戻してもよい/,"仲間手札へ")
-    .replace(/自分の他の.+?文明クリーチャーが墓地に置かれる時、かわりにマナゾーンに置かれる/,"仲間マナへ")
-    .replace("墓地に置かれるかわりに、裏向きにして自分のシールドに加える","シールドへ")
-    .replace("クリーチャーを攻撃不可","プレイヤーのみ")
-    .replace(/相手のクリーチャーの数が.*/,"劣勢で攻撃不可")
-    .replace(/攻撃中、自分の他の.+?文明クリーチャーのパワーは.*/,"仲間攻撃UP")
-    .replace(/\+\d+$/,"");
+   let tag=handTag(d);
    const artW=Math.min(cw-12,i<hn-1?expose:cw-12);
    const tagAvail=Math.max(16,artW-14); /* 札の余白と枠を引いた文字幅 */
    const effLen=s=>[...s].reduce((a,ch)=>a+(ch.charCodeAt(0)<128?.62:1),0);
@@ -10186,11 +10312,38 @@ function normSearch(s){
   .replace(/[\s・ー\-_]/g,"");
 }
 let searchIndex=null;
+const NAME_READINGS=[["光器","こうき"],["守護者","しゅごしゃ"],["精霊","せいれい"],
+ ["使徒","しと"],["伝道師","でんどうし"],["聖霊","せいれい"],["妖精","ようせい"],
+ ["騎士","きし"],["戦士","せんし"],["魔導師","まどうし"],["賢者","けんじゃ"],
+ ["皇帝","こうてい"],["女王","じょおう"],["王子","おうじ"],["王女","おうじょ"],
+ ["巨人","きょじん"],["獣","けもの"],["龍","りゅう"],["神龍","しんりゅう"],
+ ["超神龍","ちょうしんりゅう"],["魔龍","まりゅう"],["聖龍","せいりゅう"],
+ ["闇","やみ"],["光","ひかり"],["火","ひ"],["水","みず"],["自然","しぜん"],
+ ["大地","だいち"],["天空","てんくう"],["深海","しんかい"],["地獄","じごく"],
+ ["天国","てんごく"],["雷鳴","らいめい"],["雷光","らいこう"],["炎","ほのお"],
+ ["氷","こおり"],["雪","ゆき"],["風","かぜ"],["嵐","あらし"],["毒","どく"],
+ ["死神","しにがみ"],["悪魔","あくま"],["天使","てんし"],["妖姫","ようき"],
+ ["姫","ひめ"],["巫女","みこ"],["僧侶","そうりょ"],["狩人","かりうど"],
+ ["剣士","けんし"],["槍","やり"],["盾","たて"],["鎧","よろい"],["翼","つばさ"],
+ ["牙","きば"],["爪","つめ"],["角","つの"],["尾","お"],["眼","め"],
+ ["魂","たましい"],["心","こころ"],["夢","ゆめ"],["影","かげ"],["幻","まぼろし"],
+ ["破壊","はかい"],["創造","そうぞう"],["革命","かくめい"],["伝説","でんせつ"],
+ ["英雄","えいゆう"],["勇者","ゆうしゃ"],["覇王","はおう"],["帝王","ていおう"],
+ ["将軍","しょうぐん"],["軍団","ぐんだん"],["部隊","ぶたい"],["艦隊","かんたい"],
+ ["要塞","ようさい"],["城","しろ"],["塔","とう"],["神殿","しんでん"],
+ ["森","もり"],["山","やま"],["海","うみ"],["空","そら"],["月","つき"],
+ ["太陽","たいよう"],["星","ほし"],["宇宙","うちゅう"],["世界","せかい"]];
+function nameReading(name){
+ let out=name;
+ NAME_READINGS.forEach(([k,r])=>{out=out.split(k).join(r);});
+ return out;
+}
 function cardSearchText(c){
  if(!searchIndex){
   searchIndex=new Map();
-  DM_CARDS.forEach(d=>{
-   searchIndex.set(d.id,normSearch([d.name,d.race||"",CIV[d.civ].n+"文明",d.set||"",
+  DM_CARDS.concat(CARDS.filter(x=>!x.set)).forEach(d=>{
+   searchIndex.set(d.id,normSearch([d.name,nameReading(d.name),d.race||"",
+    CIV[d.civ].n+"文明",d.set||"テストカード",
     d.rarity||"",d.type==="creature"?"クリーチャー":"呪文",
     kwChips(d).join(" "),cardText(d)].join(" ")));
   });
@@ -10379,6 +10532,13 @@ function showDecks(side,page){
  document.querySelectorAll("[data-deck-side]").forEach(b=>b.onclick=()=>showDecks(b.dataset.deckSide,0));
  bindPager(d=>showDecks(side,page+d));
  document.querySelectorAll("[data-deck]").forEach(b=>b.onclick=()=>{
+   const inMatch=!titleOpen&&S&&!S.over&&!pvpInRoom();
+   if(inMatch&&b.dataset.confirm!=="1"){
+     b.dataset.confirm="1";
+     b.innerHTML="対戦を終わらせて切り替えますか？<small>もう一度押すと新しい対戦が始まります（今の対戦は記録されません）</small>";
+     toast("対戦中です。切り替える場合はもう一度押してください");
+     return;
+   }
    if(side==="me")deckMe=b.dataset.deck;else deckCpu=b.dataset.deck;
    document.getElementById("listWrap").classList.remove("open");restart();
  });
@@ -10386,16 +10546,30 @@ function showDecks(side,page){
 
 /* ---------- デッキ自由構築 ---------- */
 let builderDrafts=Array(DECK_SLOT_COUNT).fill(null);
+let builderNames=Array(DECK_SLOT_COUNT).fill(null);
+function builderDirty(i){
+ const draft=builderDrafts[i];
+ if(!draft)return false;
+ const saved=savedDecks[i];
+ if(!saved)return draft.length>0;
+ const name=builderNames[i]!=null?builderNames[i]:saved.name;
+ return name!==saved.name||draft.length!==saved.ids.length||
+   draft.some((id,j)=>id!==saved.ids[j]);
+}
+function ensureBuilderSlot(i){
+ if(!builderDrafts[i])
+   builderDrafts[i]=savedDecks[i]?savedDecks[i].ids.slice():[];
+ if(builderNames[i]==null)
+   builderNames[i]=savedDecks[i]?savedDecks[i].name:"自作デッキ"+(i+1);
+ builder.name=builderNames[i];
+}
 let builder={slot:0,civ:"light",set:"DM-08",page:0,view:"cards",name:"",
  q:"",type:"all",cost:"all",sort:"set"};
 function builderIds(){return builderDrafts[builder.slot];}
 function openBuilder(slot,view){
  builder.slot=slot;builder.page=0;builder.view=view||"cards";
  builder.q="";builder.type="all";builder.cost="all";
- if(!builderDrafts[slot]){
-   builderDrafts[slot]=savedDecks[slot]?savedDecks[slot].ids.slice():[];
-   builder.name=savedDecks[slot]?savedDecks[slot].name:"自作デッキ"+(slot+1);
- }
+ ensureBuilderSlot(slot);
  showBuilder();
 }
 function deckCounts(ids){
@@ -10521,7 +10695,8 @@ function showBuilder(){
  let html="<h2>デッキ自由構築</h2>";
  html+="<div class='slotgrid'>"+SLOT_INDICES.map(i=>
    '<button class="tabbtn'+(builder.slot===i?" on":"")+'" data-bslot="'+i+'">スロット'+(i+1)+
-   "<small>"+(savedDecks[i]?esc(savedDecks[i].name):"未保存")+"</small></button>").join("")+"</div>";
+   "<small>"+(savedDecks[i]?esc(savedDecks[i].name):"未保存")+
+   (builderDirty(i)?"・未保存の変更":"")+"</small></button>").join("")+"</div>";
  html+=deckStatHTML(ids);
  html+="<div class='tabrow'>"+
    [["cards","カード一覧"],["deck","デッキ内容"],["save","保存・コード"]].map(([v,label])=>
@@ -10549,8 +10724,9 @@ function showBuilder(){
      "<button class='act primary' id='bSave' "+(ids.length===40?"":"disabled")+">スロット"+(builder.slot+1)+"に保存"+
        "<small>"+(ids.length===40?"40枚そろっています":"40枚ちょうどで保存できます（今"+ids.length+"枚）")+"</small></button>"+
      "<button class='act' id='bClear'>全部外す</button>"+
-     "<button class='act' id='bUseMe' "+(ids.length===40?"":"disabled")+">保存して自分で使う</button>"+
-     "<button class='act' id='bUseCpu' "+(ids.length===40?"":"disabled")+">保存してCPUに使わせる</button></div>"+
+     "<button class='act' id='bUseMe' "+(ids.length===40?"":"disabled")+">"+
+       (pvpInRoom()?"保存して対人戦で使う":"保存して自分で使う")+"</button>"+
+     (pvpInRoom()?"":"<button class='act' id='bUseCpu' "+(ids.length===40?"":"disabled")+">保存してCPUに使わせる</button>")+"</div>"+
      (storageOK
        ?"<div class='savestate'>保存したデッキはこの端末に残ります。画面を閉じても、次に開いた時にスロットへ復元されます。</div>"
        :"<div class='savestate warn'>この環境では端末に保存できません。画面を閉じると消えるので、下のデッキコードをコピーして保管してください。</div>")+
@@ -10562,15 +10738,13 @@ function showBuilder(){
      "<div class='grid2'><button class='act' id='bCodePaste'>クリップボードから読み込む<small>コピー済みならワンタップで復元</small></button>"+
      "<button class='act primary' id='bCodeLoad'>貼り付けたコードから復元する</button></div>";
  }
- html+="<div class='actrow'><button class='act' id='bBack'>デッキ選択に戻る</button></div>";
+ html+="<div class='actrow'><button class='act' id='bBack'>"+(pvpInRoom()?"部屋ロビーに戻る":"デッキ選択に戻る")+"</button></div>";
  openList(html);
- document.getElementById("bBack").onclick=()=>showDecks("me",0);
+ document.getElementById("bBack").onclick=()=>pvpInRoom()?showPvpLobby():showDecks("me",0);
  document.querySelectorAll("[data-bslot]").forEach(b=>b.onclick=()=>{
+   builderNames[builder.slot]=builder.name;
    builder.slot=+b.dataset.bslot;builder.page=0;
-   if(!builderDrafts[builder.slot]){
-     builderDrafts[builder.slot]=savedDecks[builder.slot]?savedDecks[builder.slot].ids.slice():[];
-     builder.name=savedDecks[builder.slot]?savedDecks[builder.slot].name:"自作デッキ"+(builder.slot+1);
-   }
+   ensureBuilderSlot(builder.slot);
    showBuilder();
  });
  document.querySelectorAll("[data-bview]").forEach(b=>b.onclick=()=>{
@@ -10583,10 +10757,10 @@ function showBuilder(){
    resetBuilderSearch();builder.civ=b.dataset.bciv;showBuilder();});
  bindBuilderResults();
  const nameEl=document.getElementById("bName");
- if(nameEl)nameEl.oninput=()=>{builder.name=nameEl.value;};
+ if(nameEl)nameEl.oninput=()=>{builder.name=nameEl.value;builderNames[builder.slot]=nameEl.value;};
  function doSave(){
    const name=(builder.name||"").trim()||("自作デッキ"+(builder.slot+1));
-   builder.name=name;
+   builder.name=name;builderNames[builder.slot]=name;
    savedDecks[builder.slot]={name:name,ids:builderIds().slice()};
    applySavedDeckMeta(builder.slot);
    const persisted=persistSavedDecks();
@@ -10597,13 +10771,32 @@ function showBuilder(){
  const saveBtn=document.getElementById("bSave");
  if(saveBtn)saveBtn.onclick=()=>{doSave();showBuilder();};
  const useMe=document.getElementById("bUseMe");
- if(useMe)useMe.onclick=()=>{doSave();deckMe="custom"+builder.slot;
+ if(useMe)useMe.onclick=()=>{
+   doSave();
+   if(pvpInRoom()){
+     PVP.deckKey="custom"+builder.slot;
+     PVP.myDeckName=DECKS[PVP.deckKey].name;
+     if(PVP.myReady)pvpSetReady(false);
+     else if(PVP.isHost)pvpSendLobby();
+     else pvpSend({kind:"deckName",deckName:PVP.myDeckName});
+     toast("対人戦デッキを「"+PVP.myDeckName+"」にしました");
+     showPvpLobby();
+     return;
+   }
+   deckMe="custom"+builder.slot;
    document.getElementById("listWrap").classList.remove("open");restart();};
  const useCpu=document.getElementById("bUseCpu");
  if(useCpu)useCpu.onclick=()=>{doSave();deckCpu="custom"+builder.slot;
    document.getElementById("listWrap").classList.remove("open");restart();};
  const clearBtn=document.getElementById("bClear");
- if(clearBtn)clearBtn.onclick=()=>{builderDrafts[builder.slot]=[];builder.page=0;showBuilder();};
+ if(clearBtn)clearBtn.onclick=()=>{
+   if(builderIds().length&&clearBtn.dataset.confirm!=="1"){
+     clearBtn.dataset.confirm="1";
+     clearBtn.textContent="本当に全部外す？もう一度押す";
+     toast("デッキの"+builderIds().length+"枚を全部外します。もう一度押してください");
+     return;
+   }
+   builderDrafts[builder.slot]=[];builder.page=0;showBuilder();};
  const codeBox=document.getElementById("bCode");
  function updateCodePreview(){
    const box=document.getElementById("bCodePreview");
@@ -10625,7 +10818,7 @@ function showBuilder(){
  }
  function applyParsedCode(parsed){
    builderDrafts[builder.slot]=parsed.ids;
-   if(parsed.name)builder.name=parsed.name;
+   if(parsed.name){builder.name=parsed.name;builderNames[builder.slot]=parsed.name;}
    builder.view="deck";builder.page=0;
    toast(parsed.ids.length+"枚を復元しました。保存は「保存・コード」から");
    showBuilder();
@@ -10673,23 +10866,23 @@ function showBuilder(){
    applyParsedCode(parsed);
  };
 }
-/* デッキコード v2: カードを DM_CARDS の並び順の番号（36進数2桁）＋
-   枚数1桁の3文字で表すので、v1（id×枚数をカンマ区切り）より
-   だいぶ短い。DM_CARDS の並びは末尾追加のみで、途中の順番を
-   変えると古いコードが別カードを指すので変えないこと。
-   読み込みは v1／v2 両対応で、共有文の中に埋まっていても拾う。 */
+/* デッキコード v3: カードを DM_CARDS の並び順の番号（36進数3桁）＋
+   枚数1桁の4文字で表す（46656種まで対応）。DM_CARDS の並びは
+   末尾追加のみで、途中の順番を変えると古いコードが別カードを
+   指すので変えないこと。読み込みは v1／v2／v3 対応で、
+   共有文の中に埋まっていても拾う。 */
 function makeDeckCode(name,ids){
  const counts=deckCounts(ids);
  const parts=Object.keys(counts).map(id=>{
   const idx=DM_CARDS.findIndex(c=>c.id===id);
-  return idx.toString(36).padStart(2,"0")+counts[id];
+  return idx.toString(36).padStart(3,"0")+counts[id];
  }).sort();
- return "DMDECK2:"+encodeURIComponent(name||"自作デッキ")+":"+parts.join("");
+ return "DMDECK3:"+encodeURIComponent(name||"自作デッキ")+":"+parts.join("");
 }
 function parseDeckCode(text){
- const found=String(text||"").match(/DMDECK[12]:[^\s]+/);
+ const found=String(text||"").match(/DMDECK[123]:[^\s]+/);
  if(!found)return null;
- const m=found[0].match(/^DMDECK([12]):([^:]*):(.+)$/);
+ const m=found[0].match(/^DMDECK([123]):([^:]*):(.+)$/);
  if(!m)return null;
  const ids=[];
  if(m[1]==="1"){
@@ -10699,11 +10892,11 @@ function parseDeckCode(text){
    for(let i=0;i<+mm[2];i++)ids.push(mm[1]);
   }
  }else{
-  const body=m[3];
-  if(body.length%3!==0)return null;
-  for(let i=0;i<body.length;i+=3){
-   const idx=parseInt(body.slice(i,i+2),36);
-   const n=+body[i+2];
+  const body=m[3],w=m[1]==="3"?3:2,step=w+1;
+  if(body.length%step!==0)return null;
+  for(let i=0;i<body.length;i+=step){
+   const idx=parseInt(body.slice(i,i+w),36);
+   const n=+body[i+w];
    if(!(idx>=0&&idx<DM_CARDS.length)||!(n>=1&&n<=4))return null;
    for(let j=0;j<n;j++)ids.push(DM_CARDS[idx].id);
   }
@@ -10734,8 +10927,10 @@ async function shareDeckCode(name,ids){
 }
 function fmtRecordDate(t){
  const d=new Date(t),p=n=>String(n).padStart(2,"0");
- return (d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes());
+ return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "+
+  p(d.getHours())+":"+p(d.getMinutes());
 }
+let lastDeletedRecord=null;
 function showRecords(page,view,confirmClear){
  page=page||0;view=view||"history";
  const isPvpView=view==="pvp";
@@ -10752,7 +10947,8 @@ function showRecords(page,view,confirmClear){
  const per=window.innerHeight>=800?7:window.innerHeight>=680?6:window.innerHeight>=580?5:4;
  let html="<h2>対戦記録</h2><div class='sub'>"+(isPvpView
   ?"友達との対人戦の記録です。CPU対戦の記録とは分けて残ります。"
-  :"CPU対戦の記録です。対戦が終わると自動で残ります。テストモード使用時とテストカードデッキ使用時は記録しません。")+"</div>";
+  :"CPU対戦の記録です。対戦が終わると自動で残ります。テストモード使用時とテストカードデッキ使用時は記録しません。")+
+  "記録は新しい順に200件まで残ります。</div>";
  html+="<div class='recstats'>"+
   "<div><b>"+st.wins+"勝"+st.losses+"敗</b><small>通算（"+st.total+"戦）</small></div>"+
   "<div><b>"+(st.total?st.rate+"%":"—")+"</b><small>勝率</small></div>"+
@@ -10807,6 +11003,8 @@ function showRecords(page,view,confirmClear){
   "<button class='act' id='recMenu'>メニュー</button>"+
   (S&&S.over&&!pvpInRoom()?"<button class='act' id='recTitle'>タイトルへ</button>":"")+
   "<button class='act' id='listClose'>閉じる</button>"+
+  (lastDeletedRecord&&lastDeletedRecord.pvp===isPvpView
+    ?"<button class='act span2' id='recUndo'>削除を取り消す</button>":"")+
   (st.total&&!confirmClear?"<button class='act span2' id='recClear'>記録を全部消す</button>":"")+
   "</div>";
  openList(html);
@@ -10819,10 +11017,22 @@ function showRecords(page,view,confirmClear){
  document.querySelectorAll("[data-rec-view]").forEach(b=>b.onclick=()=>showRecords(0,b.dataset.recView));
  bindPager(d=>showRecords(page+d,view));
  document.querySelectorAll("[data-rec-del]").forEach(b=>b.onclick=()=>{
-  records.splice(+b.dataset.recDel,1);
+  const idx=+b.dataset.recDel;
+  lastDeletedRecord={rec:records[idx],idx:idx,pvp:isPvpView};
+  records.splice(idx,1);
   if(isPvpView)persistPvpRecords();else persistRecords();
-  toast("記録を1件消しました");showRecords(page,view);
+  toast("記録を1件消しました。下の「削除を取り消す」で戻せます");
+  showRecords(page,view);
  });
+ const undoBtn=document.getElementById("recUndo");
+ if(undoBtn)undoBtn.onclick=()=>{
+  if(!lastDeletedRecord)return;
+  const target=lastDeletedRecord.pvp?pvpRecords:battleRecords;
+  target.splice(Math.min(lastDeletedRecord.idx,target.length),0,lastDeletedRecord.rec);
+  if(lastDeletedRecord.pvp)persistPvpRecords();else persistRecords();
+  lastDeletedRecord=null;
+  toast("削除を取り消しました");showRecords(page,view);
+ };
  const rc=document.getElementById("recClear");
  if(rc)rc.onclick=()=>showRecords(page,view,true);
  const rcy=document.getElementById("recClearYes");
@@ -10856,21 +11066,49 @@ function showTest(){
  document.getElementById("tUntap").onclick=()=>{markTest();S.me.zone.forEach(c=>{c.tapped=false;c.sick=false;});S.me.mana.forEach(m=>m.tapped=false);log("テスト：全アンタップ。");close();render();};
  document.getElementById("tSearch").onclick=()=>showSearch("light",0);
 }
+let testSearchState={q:"",type:"all",cost:"all",sort:"set",page:0,civ:"light"};
 function showSearch(civ,page){
- civ=civ||"light";page=page||0;
- const cards=CARDS.filter(c=>c.civ===civ);
+ if(civ)testSearchState.civ=civ;
+ if(page!=null)testSearchState.page=page;
+ const st=testSearchState;
+ const searching=searchActive(st);
+ const cards=searching?filterCards(CARDS,st)
+   :CARDS.filter(c=>c.civ===st.civ);
  const per=pageSize("tile"),pages=Math.max(1,Math.ceil(cards.length/per));
- page=Math.min(page,pages-1);
- let html="<h2>カードを手札へ</h2><div class='sub'>DM-01・DM-06各120種＋DM-02〜05・DM-07・DM-08各60種＋テストカード45種。文明タブとページ送りで選んで、タイルをタップすると手札に加わります。</div>";
- html+=civTabsHTML(civ,"data-search-civ",CARDS);
- html+="<div class='tilegrid'>"+cards.slice(page*per,page*per+per).map(c=>cardTileHTML(c)).join("")+"</div>";
- html+=pagerHTML(page,pages,cards.length,"種");
+ st.page=Math.max(0,Math.min(st.page,pages-1));
+ let html="<h2>カードを手札へ</h2><div class='sub'>全"+CARDS.length+
+  "種（DM-01〜08＋テストカード45種）。名前・種族・効果で検索するか、文明タブとページ送りで選んで、タイルをタップすると手札に加わります。</div>";
+ html+=searchControlsHTML(st,"tst","名前・種族・効果で検索（全"+CARDS.length+"種）");
+ html+=civTabsHTML(st.civ,"data-search-civ",CARDS);
+ if(searching)
+  html+="<div class='resultline'>全"+CARDS.length+"種から検索："+cards.length+"種見つかりました</div>";
+ html+="<div id='tstResults'>"+
+  (cards.length
+   ?"<div class='tilegrid'>"+cards.slice(st.page*per,st.page*per+per)
+     .map(c=>cardTileHTML(c)).join("")+"</div>"+pagerHTML(st.page,pages,cards.length,"種")
+   :"<div class='emptyresult'>見つかりませんでした。</div>")+"</div>";
  html+="<div class='actrow'><button class='act' id='backTest'>テストに戻る</button></div>";
  openList(html);
  document.getElementById("backTest").onclick=showTest;
- document.querySelectorAll("[data-search-civ]").forEach(b=>b.onclick=()=>showSearch(b.dataset.searchCiv,0));
- bindPager(d=>showSearch(civ,page+d));
- document.querySelectorAll("[data-tile-card]").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("[data-search-civ]").forEach(b=>b.onclick=()=>{
+   st.q="";st.type="all";st.cost="all";showSearch(b.dataset.searchCiv,0);});
+ bindSearchControls(st,"tst",()=>showSearchKeepFocus());
+ bindTestResults();
+}
+function showSearchKeepFocus(){
+ const input=document.getElementById("tstSearch");
+ const val=input?input.value:"",pos=input?input.selectionStart:null;
+ showSearch(null,0);
+ const next=document.getElementById("tstSearch");
+ if(next){next.focus();next.value=val;
+  try{next.setSelectionRange(pos,pos);}catch(e){}}
+}
+function bindTestResults(){
+ const box=document.getElementById("tstResults");
+ if(!box)return;
+ box.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{
+   testSearchState.page+=+b.dataset.page;showSearch();});
+ box.querySelectorAll("[data-tile-card]").forEach(b=>b.onclick=()=>{
    if(S)S.testUsed=true;S.me.hand.push(inst(b.dataset.tileCard));
    log("テスト：「"+byId(b.dataset.tileCard).name+"」を手札に加えた。");
    document.getElementById("listWrap").classList.remove("open");render();
@@ -10912,7 +11150,7 @@ document.getElementById("goRecords").onclick=()=>{
 };
 document.getElementById("btnSpeed").onclick=()=>{
  fxSpeed=fxSpeed==="slow"?"normal":fxSpeed==="normal"?"fast":"slow";
- applyFxSpeed();
+ applyFxSpeed();savePrefs();
  if(!S||!S.busy)setStep("演出速度を「"+FX_SPEEDS[fxSpeed].label+"」にした");
 };
 /* ---------- 遊び方ガイド（ページ送り・スクロールなし） ---------- */
@@ -10958,10 +11196,10 @@ function guidePages(){
      :"この環境では端末に保存できないため、自作デッキは画面を閉じると消えます。デッキコードをコピーして保管してください。")+
    row("演出速度","右上の速度ボタンで、カードの実行演出を「ゆっくり／普通／速い」に切り替えられます。演出中は盤面タップで早送りもできます。")},
   {title:"友達と対人戦",html:
-   row("部屋を作る・入る","☰メニューの「友達と対人戦」から部屋を作ると4桁のコードが出ます。友達はそのコードを入れて入ります。2人そろったら、各自デッキを選んで「準備OK」を押すと対戦が始まります。")+
-   row("デッキは各自のもの","保存デッキ・自由構築したデッキ・既定デッキから選べます。先攻・後攻はコイントスで決まります。")+
+   row("部屋を作る・入る","☰メニューの「友達と対人戦」から部屋を作ると6桁のコードが出ます。コードは対戦する友達だけに伝えてください。友達はそのコードを入れて入ります。2人そろったら、各自デッキを選んで「準備OK」を押すと対戦が始まります。")+
+   row("デッキは各自のもの","保存デッキ・自由構築したデッキ・既定デッキから選べます（テストカードデッキは使えません）。ロビーで構築して「保存して対人戦で使う」を押すと、そのまま対人戦デッキになります。先攻・後攻はコイントスで決まります。")+
    row("見えない情報","相手の手札とシールドの中身は見えません。相手の番は操作できず、相手の行動は中央バーとログで追えます。ブロック宣言やS・トリガー、効果の対象選択は、決める側にだけ選択画面が出ます。")+
-   row("再戦・降参・切断","勝敗画面の「もう一度対戦」を両者が押すと、同じ部屋で再戦できます。デッキを変えたい時は「部屋ロビーへ」から選び直せます。降参は☰メニューの確認画面からで、相手の接続が切れた時は60秒待ってから切断勝ちになります。切れた側が60秒以内に戻れば、届かなかった操作は自動で再送されてそのまま続けられます。")+
+   row("再戦・降参・切断","勝敗画面の「もう一度対戦」を両者が押すと、同じ部屋で再戦できます。デッキを変えたい時は勝敗画面の「部屋ロビーへ」から選び直せます。対戦中にロビーへ戻る場合は降参扱いで負けと記録が付きます。降参は☰メニューの確認画面からで、相手の接続が切れた時は60秒待ってから切断勝ちになります。切れた側が60秒以内に戻れば、届かなかった操作は自動で再送されてそのまま続けられます。")+
    row("記録は別々","対人戦の勝敗はCPU対戦の記録と分けて残ります。☰メニューの「対戦記録」の「対人戦履歴」で見られます。")},
   {title:"対戦記録と友達への共有",html:
    row("対戦記録","対戦が終わると、勝敗・使ったデッキ・CPUの強さ・ターン数が自動で残ります。☰メニューの「対戦記録」で通算勝率・連勝・デッキ別成績が見られます（テストモード使用時は残りません）。")+
@@ -11016,7 +11254,7 @@ function closeGuide(){
 }
 
 /* ================================================================
-   友達と対人戦（部屋コード4桁）
+   友達と対人戦（部屋コード6桁）
    通信は既存SupabaseプロジェクトのRealtime（broadcast＋presence）を
    素のWebSocket（Phoenixプロトコル）で使い、新規テーブルは作らない。
    盤面キーは両端末で共通（部屋を作った側="me"、入った側="cpu"）で、
@@ -11057,7 +11295,7 @@ const PVP={
  deckKey:"light",myReady:false,oppReady:false,
  myDeckIds:null,myDeckName:"",oppDeckIds:null,oppDeckName:"",oppDeckSig:"",
  wins:{me:0,cpu:0},matchId:0,lastDecks:null,
- choiceSeq:0,choiceBuf:new Map(),choiceWaiters:new Map(),promptReject:null,
+ choiceSeq:0,choiceBuf:new Map(),choiceWaiters:new Map(),choiceExpected:new Map(),promptReject:null,
  intentSeq:0,intentQueue:[],processing:false,expectedHash:new Map(),
  queueGen:0,nextIntentN:1,appliedIntentN:0,intentBuf:new Map(),
  initialTurnPending:false,
@@ -11098,11 +11336,26 @@ function pvpSend(msg,important){
   if(prev){prev.lastSentAt=now;if(ok)prev.sentOnce=true;}
   else{
    PVP.pending.set(o.mid,{msg:o,createdAt:now,lastSentAt:now,sentOnce:ok});
-   while(PVP.pending.size>200)PVP.pending.delete(PVP.pending.keys().next().value);
+   while(PVP.pending.size>200){
+     /* 行動・選択・開始・降参は捨てない。捨てるのは同期確認などだけ */
+     let dropped=false;
+     for(const [mid,pend] of PVP.pending){
+       if(!["intent","choice","start","surrender","ready"].includes(pend.msg.kind)){
+         PVP.pending.delete(mid);dropped=true;break;
+       }
+     }
+     if(!dropped){
+       if(now-PVP.lastPendingWarnAt>30000){
+         PVP.lastPendingWarnAt=now;
+         toast("相手に届いていない操作がたまっています。接続を確認してください");
+       }
+       break;
+     }
+   }
   }
   pvpEnsureResendTimer();
  }
- return ok;
+ return important?o.mid:ok;
 }
 function pvpFlushPending(){
  if(!PVP.joined)return;
@@ -11424,7 +11677,7 @@ function pvpResetRoomState(){
  PVP.matchId=0;PVP.wins={me:0,cpu:0};PVP.lastDecks=null;
  PVP.myReady=false;PVP.oppReady=false;
  PVP.myDeckIds=null;PVP.oppDeckIds=null;PVP.oppDeckName="";PVP.oppDeckSig="";
- PVP.choiceSeq=0;PVP.choiceBuf.clear();PVP.expectedHash.clear();
+ PVP.choiceSeq=0;PVP.choiceBuf.clear();PVP.choiceExpected.clear();PVP.expectedHash.clear();
  PVP.intentSeq=0;PVP.nextIntentN=1;PVP.appliedIntentN=0;
  PVP.intentQueue=[];PVP.intentBuf.clear();
  PVP.queueGen++;PVP.processing=false;PVP.initialTurnPending=false;
@@ -11447,7 +11700,7 @@ async function pvpCreateRoom(){
  try{
   pvpResetRoomState();
   for(let attempt=0;attempt<6;attempt++){
-   PVP.code=String(Math.floor(1000+Math.random()*9000));
+   PVP.code=String(Math.floor(100000+Math.random()*900000));
    PVP.isHost=true;PVP.active=true;PVP.phase="lobby";
    PVP.intentionalClose=false;PVP.presence={};PVP.oppPresent=false;
    PVP.oppId=null;PVP.oppProto=0;PVP.everJoined=false;PVP.pending.clear();
@@ -11459,7 +11712,7 @@ async function pvpCreateRoom(){
    if(attempt===5)throw new Error("code clash");
   }
   myKey="me";
-  PVP.deckKey=deckMe;PVP.myDeckName=DECKS[deckMe].name;
+  PVP.deckKey=deckMe==="test"?"light":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
   pvpFreezeCpuGame();
   pvpEnsureLobbyTimer();
   showPvpLobby();
@@ -11472,8 +11725,8 @@ async function pvpCreateRoom(){
 }
 async function pvpJoinRoom(code){
  if(PVP.connecting)return;
- if(!/^\d{4}$/.test(code)){
-  PVP.entryError="部屋コードは4桁の数字です。友達に教えてもらったコードを入れてください。";
+ if(!/^\d{4,6}$/.test(code)){
+  PVP.entryError="部屋コードは6桁の数字です（旧版の4桁コードも入ります）。友達に教えてもらったコードを入れてください。";
   showPvpEntry();return;
  }
  PVP.connecting=true;PVP.joining=true;PVP.entryError="";
@@ -11498,7 +11751,7 @@ async function pvpJoinRoom(code){
   if(PVP.roomFull||guestClash)throw new Error("full");
   if(!hostFound)throw new Error("no host");
   myKey="cpu";
-  PVP.deckKey=deckMe;PVP.myDeckName=DECKS[deckMe].name;
+  PVP.deckKey=deckMe==="test"?"light":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
   pvpFreezeCpuGame();
   pvpEnsureLobbyTimer();
   pvpSendHello(true);
@@ -11515,23 +11768,44 @@ async function pvpJoinRoom(code){
 }
 function pvpLeaveRoom(silent,quiet){
  if(!PVP.active)return;
+ let leaveMid=null;
  if(pvpInMatch()&&S&&!S.over&&!silent)
-  pvpSend({kind:"surrender",reason:"leave"},true);
- else if(!silent)pvpSend({kind:"leave"},true);
+  leaveMid=pvpSend({kind:"surrender",reason:"leave"},true);
+ else if(!silent)leaveMid=pvpSend({kind:"leave"},true);
  PVP.intentionalClose=true;
  PVP.active=false;PVP.phase="off";PVP.oppPresent=false;
  pvpClearOppGone();
  if(PVP.reconnectTimer){clearTimeout(PVP.reconnectTimer);PVP.reconnectTimer=null;}
  PVP.queueGen++;PVP.processing=false;PVP.intentQueue=[];PVP.intentBuf.clear();
  PVP.initialTurnPending=false;PVP.needSnapshot=false;PVP.deferredSnapshot=null;
- PVP.pending.clear();
  pvpAbortPrompts();
- /* 降参・退出の送信が切断で消えないよう、ソケットは少し遅らせて閉じる */
- const wsToClose=PVP.ws;
- PVP.connGen++;PVP.ws=null;PVP.joined=false;PVP.everJoined=false;
+ /* 降参・退出は相手の ack が返るまで（最大2秒）再送してから閉じる。
+    届かないまま閉じると相手が60秒の切断待ちになるため */
+ const wsToClose=PVP.ws,joinedWas=PVP.joined;
+ const finishClose=()=>{
+   if(PVP.ws===wsToClose){PVP.ws=null;PVP.joined=false;}
+   if(wsToClose)try{wsToClose.close();}catch(e){}
+ };
+ if(leaveMid&&joinedWas&&PVP.oppProto>=2){
+   const deadline=Date.now()+2000;
+   const iv=setInterval(()=>{
+     const pend=PVP.pending.get(leaveMid);
+     if(!pend||Date.now()>deadline){
+       clearInterval(iv);PVP.pending.delete(leaveMid);finishClose();return;
+     }
+     if(wsToClose&&wsToClose.readyState===1){
+       try{wsToClose.send(JSON.stringify({topic:pvpTopic(),event:"broadcast",
+         payload:{type:"broadcast",event:"pvp",payload:pend.msg},
+         ref:String(++PVP.refSeq)}));}catch(e){}
+     }
+   },500);
+ }else{
+   PVP.pending.clear();
+   setTimeout(finishClose,350);
+ }
+ PVP.connGen++;PVP.everJoined=false;
  if(PVP.heartbeat){clearInterval(PVP.heartbeat);PVP.heartbeat=null;}
  if(PVP.watchdog){clearInterval(PVP.watchdog);PVP.watchdog=null;}
- if(wsToClose)setTimeout(()=>{try{wsToClose.close();}catch(e){}},350);
  PVP.oppId=null;PVP.oppProto=0;
  myKey="me";
  document.getElementById("listWrap").classList.remove("open");
@@ -11553,15 +11827,17 @@ function pvpRefreshLobbyUI(){
 function showPvpEntry(){
  if(PVP.active){showPvpLobby();return;}
  openList("<h2>友達と対人戦</h2>"+
-  "<div class='sub'>部屋コード4桁で友達とリアルタイム対戦できます。"+
+  "<div class='sub'>部屋コード6桁で友達とリアルタイム対戦できます。"+
   "デッキは各自の保存デッキ・構築デッキ・既定デッキから選べます。"+
-  "先攻・後攻はコイントスで決まり、相手の手札とシールドの中身は見えません。</div>"+
+  "先攻・後攻はコイントスで決まり、相手の手札とシールドの中身は見えません。"+
+  "部屋コードは対戦する友達だけに伝えてください。</div>"+
   (PVP.entryError?"<div class='savestate warn'>"+esc(PVP.entryError)+"</div>":"")+
   "<div class='actrow'>"+
-  "<button class='act primary' id='pvpCreate'>部屋を作る<small>4桁のコードが出るので友達に伝えてください</small></button>"+
+  "<button class='act primary' id='pvpCreate'>部屋を作る<small>6桁のコードが出るので友達に伝えてください</small></button>"+
   "</div><h3>コードを入れて入る</h3>"+
   "<div class='pvpjoinrow'><input id='pvpCodeInput' class='pvpcode' inputmode='numeric' "+
-  "pattern='[0-9]*' maxlength='4' placeholder='1234' aria-label='部屋コード4桁'>"+
+  "pattern='[0-9]*' maxlength='6' placeholder='123456' autocomplete='one-time-code' "+
+  "aria-label='部屋コード6桁'>"+
   "<button class='act primary' id='pvpJoin'>入る</button></div>"+
   "<div class='actrow'><button class='act' id='listClose'>閉じる</button></div>");
  document.getElementById("listClose").onclick=()=>
@@ -11572,8 +11848,13 @@ function showPvpEntry(){
   pvpCreateRoom();
  };
  const input=document.getElementById("pvpCodeInput");
+ input.addEventListener("paste",e=>{
+   const text=(e.clipboardData&&e.clipboardData.getData("text"))||"";
+   const digits=text.replace(/\D/g,"").slice(0,6);
+   if(digits){e.preventDefault();input.value=digits;}
+ });
  const join=()=>{
-  const code=input.value.replace(/\D/g,"").slice(0,4);
+  const code=input.value.replace(/\D/g,"").slice(0,6);
   document.getElementById("pvpJoin").disabled=true;
   document.getElementById("pvpJoin").textContent="入っています…";
   pvpJoinRoom(code);
@@ -11591,6 +11872,8 @@ function showPvpLobby(){
  openList("<h2 id='pvpLobbyMark'>対人戦の部屋</h2>"+
   "<div class='sub'>部屋コードを友達に伝えてください。2人そろって両者が準備OKになると対戦が始まります。</div>"+
   "<div class='roomcode'>"+esc(PVP.code)+"</div>"+
+  "<div class='grid2'><button class='act' id='pvpCopyCode'>コードをコピー</button>"+
+  "<button class='act' id='pvpShareCode'>友達に送る<small>共有画面を開く</small></button></div>"+
   "<div class='pvpstatus'><div><b>あなた</b><span>"+esc(PVP.myDeckName||DECKS[PVP.deckKey].name)+
   "</span><small>"+(PVP.myReady?"準備OK":"準備中")+"</small></div>"+
   "<div><b>相手</b><span>"+esc(PVP.oppDeckName||"（デッキ未定）")+
@@ -11610,10 +11893,22 @@ function showPvpLobby(){
  document.getElementById("pvpBuilder").onclick=()=>openBuilder(0);
  document.getElementById("pvpLeave").onclick=()=>pvpLeaveRoom(false);
  document.getElementById("pvpReady").onclick=()=>pvpSetReady(!PVP.myReady);
+ document.getElementById("pvpCopyCode").onclick=async()=>{
+   toast(await copyText(PVP.code)?"部屋コードをコピーしました":"コピーできませんでした。コードを長押ししてコピーしてください");
+ };
+ document.getElementById("pvpShareCode").onclick=async()=>{
+   const text="決闘の達人 対人戦の部屋コード："+PVP.code+"\n「友達と対人戦」からこのコードを入れて入ってください";
+   if(navigator.share){
+     try{await navigator.share({title:"決闘の達人 対人戦",text:text});return;}
+     catch(e){if(e&&e.name==="AbortError")return;}
+   }
+   toast(await copyText(text)?"招待文をコピーしました。友達に貼って送れます":"コピーできませんでした");
+ };
 }
 function showPvpDecks(page){
  page=page||0;
- const keys=Object.keys(DECKS).filter(k=>!k.startsWith("custom")||savedDecks[+k.slice(6)]);
+ const keys=Object.keys(DECKS).filter(k=>k!=="test"&&
+   (!k.startsWith("custom")||savedDecks[+k.slice(6)]));
  const per=6,pages=Math.max(1,Math.ceil(keys.length/per));
  page=Math.min(page,pages-1);
  const btns=keys.slice(page*per,page*per+per).map(k=>
@@ -11642,9 +11937,10 @@ function pvpValidDeckIds(ids){
  if(!Array.isArray(ids)||ids.length!==40)return null;
  const counts={};
  for(const id of ids){
-  if(typeof id!=="string"||!byId(id))return null;
-  counts[id]=(counts[id]||0)+1;
-  if(counts[id]>4)return null;
+  const def=typeof id==="string"?DM_CARDS.find(c=>c.id===id):null;
+  if(!def)return null; /* テストカードは対人戦では使えない */
+  counts[def.name]=(counts[def.name]||0)+1;
+  if(counts[def.name]>4)return null; /* 再録も同名4枚まで */
  }
  return ids.slice();
 }
@@ -11686,7 +11982,7 @@ function pvpSetupMatch(data){
     Promise を reject せずに消すと処理ループが永遠に止まる。 */
  pvpAbortPrompts();
  PVP.queueGen++;PVP.processing=false;
- PVP.choiceSeq=0;PVP.choiceBuf.clear();
+ PVP.choiceSeq=0;PVP.choiceBuf.clear();PVP.choiceExpected.clear();
  PVP.intentSeq=0;PVP.nextIntentN=1;PVP.appliedIntentN=0;
  PVP.intentQueue=[];PVP.intentBuf.clear();PVP.expectedHash.clear();
  PVP.needSnapshot=false;PVP.deferredSnapshot=null;PVP.snapshotWanted=false;
@@ -11782,6 +12078,11 @@ function pvpMaybeRematch(){
 }
 function pvpGoLobby(){
  if(!PVP.active)return;
+ if(pvpInMatch()&&S&&!S.over){
+   /* 対戦中のロビー戻りは降参扱い（勝敗・記録が付く） */
+   showSurrenderConfirm(true,()=>pvpGoLobby());
+   return;
+ }
  PVP.phase="lobby";
  PVP.myReady=false;PVP.oppReady=false;
  PVP.rematchWish=false;PVP.oppRematchWish=false;
@@ -11939,9 +12240,15 @@ async function pvpApplyIntent(action,actor){
  }
  render();
 }
+function pvpChoiceValid(seq,value){
+ const exp=PVP.choiceExpected.get(seq);
+ if(!exp)return true;
+ return exp.includes(JSON.stringify(value));
+}
 function pvpWaitChoice(seq){
  if(PVP.choiceBuf.has(seq)){
   const v=PVP.choiceBuf.get(seq);PVP.choiceBuf.delete(seq);
+  PVP.choiceExpected.delete(seq);
   return Promise.resolve(v);
  }
  return new Promise((resolve,reject)=>{
@@ -11965,13 +12272,25 @@ function pvpAbortPrompts(){
 /* ---- 同期ずれ検出とスナップショット回復 ---- */
 function pvpHashOf(state,rng){
  if(!state)return "";
- const parts=[state.turn,state.active,state.charged?1:0,state.mainActed?1:0,
-  state.over?1:0,rng];
+ const stable=v=>{
+   if(v===null||typeof v!=="object")return JSON.stringify(v);
+   if(Array.isArray(v))return "["+v.map(stable).join(",")+"]";
+   return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}";
+ };
+ const parts=[state.turn,state.active,state.first,state.charged?1:0,
+  state.mainActed?1:0,state.over?1:0,state.firstTurn?1:0,rng,
+  stable(state.castSpellThisTurn||{}),state.mustAttackNext||"",
+  state.blackSlayerFor||"",state.diamondFor||"",state.endUntapFor||"",
+  state.drawOnBreakFor||"",state.beastChargeFor||"",
+  state.shieldsBrokenThisTurn||0,state.graveToManaFor||"",
+  stable(state.blockedBreakCivTurn||null),state.endUntapCivFor||"",
+  state.lifeChargerFor||"",
+  (state.shieldBreakers||[]).join(",")];
  ["me","cpu"].forEach(pl=>{
   ["deck","hand","shields","mana","zone","grave"].forEach(zone=>{
    parts.push(state[pl][zone].map(c=>c.uid+":"+c.defId+(c.tapped?"t":"")+
-    (c.sick?"s":"")+"["+c.stack.map(x=>x.uid).join(",")+"]"+
-    "{"+c.mods.map(m=>(m.kind||"")+":"+(m.amount||0)).join(",")+"}").join(","));
+    (c.sick?"s":"")+"["+c.stack.map(x=>x.uid+":"+x.defId).join(",")+"]"+
+    stable(c.mods||[])).join(","));
   });
  });
  const str=parts.join("|");
@@ -12003,7 +12322,7 @@ function pvpSendSnapshot(){
  }
  PVP.snapshotWanted=false;
  const copy=JSON.parse(JSON.stringify(S));
- copy.log=["同期を回復した。"];
+ copy.log=(copy.log||[]).slice(-80).concat(["同期を回復した。"]);
  copy.busy=false;copy.thinking=false;
  pvpSend({kind:"snapshot",state:copy,choiceSeq:PVP.choiceSeq,
   intentSeq:PVP.intentSeq,appliedIntentN:PVP.appliedIntentN,
@@ -12025,10 +12344,36 @@ function pvpEnsureSnapshotTimer(){
   }
  },3000);
 }
+function pvpValidSnapshotState(st){
+ if(!st||typeof st!=="object")return false;
+ if(typeof st.turn!=="number"||!["me","cpu"].includes(st.active))return false;
+ const cardOk=c=>c&&typeof c==="object"&&typeof c.uid==="number"&&
+   typeof c.defId==="string"&&!!DM_CARDS.find(d=>d.id===c.defId)&&
+   Array.isArray(c.stack)&&Array.isArray(c.mods)&&
+   c.stack.every(x=>x&&typeof x.uid==="number"&&
+     !!DM_CARDS.find(d=>d.id===x.defId));
+ for(const pl of ["me","cpu"]){
+   if(!st[pl]||typeof st[pl]!=="object")return false;
+   for(const zone of ["deck","hand","shields","mana","zone","grave"]){
+     if(!Array.isArray(st[pl][zone])||st[pl][zone].length>60)return false;
+     if(!st[pl][zone].every(cardOk))return false;
+   }
+   const total=["deck","hand","shields","mana","zone","grave"]
+     .reduce((n,z)=>n+st[pl][z].length+
+       st[pl][z].reduce((m,c)=>m+c.stack.length,0),0);
+   if(total!==40)return false;
+ }
+ if(st.log!=null&&(!Array.isArray(st.log)||
+    !st.log.every(x=>typeof x==="string")))return false;
+ return true;
+}
 function pvpApplySnapshot(msg){
  if(PVP.isHost)return; /* ホストの盤面が正。ゲストだけが合わせる */
  if(msg.matchId!==undefined&&msg.matchId!==PVP.matchId)return;
- if(!msg.state||!msg.state.me||!msg.state.cpu)return;
+ if(!pvpValidSnapshotState(msg.state)){
+   toast("相手から受け取った盤面データが正しくありませんでした");
+   return;
+ }
  const snapApplied=typeof msg.appliedIntentN==="number"
   ?msg.appliedIntentN:(msg.intentSeq||0);
  const snapChoice=msg.choiceSeq||0;
@@ -12064,7 +12409,7 @@ function pvpApplySnapshot(msg){
  PVP.intentBuf.forEach((action,n)=>{
   if(n<=snapApplied)PVP.intentBuf.delete(n);
  });
- PVP.choiceBuf.clear();PVP.expectedHash.clear();
+ PVP.choiceBuf.clear();PVP.choiceExpected.clear();PVP.expectedHash.clear();
  /* スナップショットに含まれる分・巻き戻した分の未達は捨てる */
  PVP.pending.forEach((p,mid)=>{
   if(p.msg.kind==="intent"&&p.msg.n<=snapApplied)PVP.pending.delete(mid);
@@ -12072,8 +12417,9 @@ function pvpApplySnapshot(msg){
   if(p.msg.kind==="sync"||p.msg.kind==="snapshotReq")PVP.pending.delete(mid);
  });
  rngState=msg.rngState>>>0||rngState;
- uid=msg.uid||uid;
- if(msg.wins)PVP.wins=msg.wins;
+ uid=typeof msg.uid==="number"&&msg.uid>0?msg.uid:uid;
+ if(msg.wins&&typeof msg.wins.me==="number"&&typeof msg.wins.cpu==="number")
+   PVP.wins={me:msg.wins.me,cpu:msg.wins.cpu};
  PVP.phase="match";PVP.needSnapshot=false;PVP.deferredSnapshot=null;
  PVP.snapshotRejects=0;
  document.getElementById("listWrap").classList.remove("open");
@@ -12114,7 +12460,7 @@ function pvpOnMessage(msg){
    return;
   }
   PVP.seenMids.add(msg.mid);PVP.seenMidOrder.push(msg.mid);
-  if(PVP.seenMidOrder.length>600)
+  while(PVP.seenMidOrder.length>3000)
    PVP.seenMids.delete(PVP.seenMidOrder.shift());
  }
  try{
@@ -12217,9 +12563,11 @@ function pvpHandleMessage(msg){
   case "choice": {
    if(!pvpMatchScopedOK(msg))break;
    const seq=msg.seq;
+   if(typeof seq!=="number"||!pvpChoiceValid(seq,msg.value))break;
    const waiter=PVP.choiceWaiters.get(seq);
-   if(waiter){PVP.choiceWaiters.delete(seq);waiter.resolve(msg.value);}
-   else if(typeof seq==="number"&&seq>PVP.choiceSeq)
+   if(waiter){PVP.choiceWaiters.delete(seq);PVP.choiceExpected.delete(seq);
+    waiter.resolve(msg.value);}
+   else if(seq>PVP.choiceSeq)
     PVP.choiceBuf.set(seq,msg.value);
    /* 過ぎた番号の選択は捨てる（回復後の別選択に混ざらないように） */
    break;
@@ -12249,6 +12597,7 @@ function pvpHandleMessage(msg){
    pvpMaybeRematch();
    break;
   case "toLobby":
+   if(pvpInMatch()&&S&&!S.over)break; /* 対戦中の無記録リセットは受けない */
    if(PVP.phase!=="lobby"&&pvpMatchScopedOK(msg)){
     PVP.phase="lobby";PVP.myReady=false;PVP.oppReady=false;
     PVP.rematchWish=false;PVP.oppRematchWish=false;
@@ -12271,7 +12620,7 @@ function pvpHandleMessage(msg){
    誤タップで即降参しないよう、メニューからは必ずここを挟む。
    「いいえ」でシートを閉じて対戦に戻る（対人戦の選択待ちが
    下にあれば、それがそのまま見える）。 */
-function showSurrenderConfirm(isPvp){
+function showSurrenderConfirm(isPvp,afterSurrender){
  const isTest=!isPvp&&S&&S.meta&&(S.meta.test||S.testUsed);
  const desc=isPvp
   ?"この対戦は負けになり、相手に降参勝ちが伝わります。勝敗画面からタイトルへ戻れます。"
@@ -12292,6 +12641,7 @@ function showSurrenderConfirm(isPvp){
   if(isPvp){
    document.getElementById("listWrap").classList.remove("open");
    pvpSurrender(); /* 相手に降参を伝えて勝敗画面へ（タイトルへはそこから） */
+   if(afterSurrender)afterSurrender();
   }else cpuSurrenderToTitle();
  };
 }
@@ -12325,7 +12675,7 @@ function showMenu(){
   ?"テストモードのため記録には残りません":"負けとして記録されます";
  openList("<h2>メニュー</h2><div class='grid2'>"+
   "<button class='act primary span2' id='mPvp'>友達と対人戦<small>"+
-   (inRoom?"部屋コード "+PVP.code+"・"+pvpRoomScoreLine():"部屋コード4桁でリアルタイム対戦")+"</small></button>"+
+   (inRoom?"部屋コード "+PVP.code+"・"+pvpRoomScoreLine():"部屋コード6桁でリアルタイム対戦")+"</small></button>"+
   "<button class='act' id='mGuide'>遊び方ガイド<small>画面の見方と対戦の流れ</small></button>"+
   "<button class='act' id='mDex'>図鑑<small>DM-01〜DM-08 全600種</small></button>"+
   "<button class='act' id='mDeck'>デッキ選択<small>"+
@@ -12348,7 +12698,8 @@ function showMenu(){
   "<b id='mBgmVolVal'>"+Math.round(bgmVolume*100)+"%</b></div>"+
   "</div>"+(inRoom
    ?"<h3>対人戦の部屋</h3><div class='grid2'>"+
-     "<button class='act' id='mRoomLobby'>部屋ロビー<small>デッキ変更・準備OK</small></button>"+
+     "<button class='act' id='mRoomLobby'>部屋ロビー<small>"+
+       (inPvpMatch?"降参扱いで負けになります":"デッキ変更・準備OK")+"</small></button>"+
      "<button class='act' id='mRoomLeave'>部屋を出る<small>タイトル画面に戻ります</small></button></div>"
    :"<h3>CPUの強さ</h3><div class='grid3'>"+
      diffBtn("weak","弱い")+diffBtn("normal","普通")+diffBtn("strong","強い")+"</div>")+
@@ -12378,7 +12729,7 @@ function showMenu(){
  const mRoomLeave=document.getElementById("mRoomLeave");
  if(mRoomLeave)mRoomLeave.onclick=()=>pvpLeaveRoom(false);
  document.getElementById("mSound").onclick=()=>{
-   soundOn=!soundOn;
+   soundOn=!soundOn;savePrefs();
    if(soundOn){ensureAudio();se("turn");}
    toast(soundOn?"効果音ON":"効果音OFF");
    showMenu();
@@ -12397,21 +12748,31 @@ function showMenu(){
    bgmApplyVolume();saveBgmSettings();
  });
  document.querySelectorAll("[data-diff]").forEach(b=>b.onclick=()=>{
-   difficulty=b.dataset.diff;
+   difficulty=b.dataset.diff;savePrefs();
+   if(S&&S.meta&&!S.over)S.meta.diff=difficulty; /* 記録の強さと実態をそろえる */
    const label=difficulty==="weak"?"弱い":difficulty==="strong"?"強い":"普通";
    log("CPUの強さを「"+label+"」にした。");toast("CPU："+label);render();showMenu();
  });
 }
 
 /* ---------- タイトル画面 ---------- */
+function syncTitleInert(){
+ /* タイトル表示中は裏の対戦画面を操作・読み上げ対象から外す */
+ ["appHeader","table","hand"].forEach(id=>{
+   const el=document.getElementById(id);
+   if(el)el.inert=titleOpen;
+ });
+}
 function showTitle(){
  if(pvpInRoom())return; /* 部屋にいる間はタイトルに戻らない */
  titleOpen=true;
  document.getElementById("titleWrap").classList.add("open");
+ syncTitleInert();
 }
 function hideTitle(){
  titleOpen=false;
  document.getElementById("titleWrap").classList.remove("open");
+ syncTitleInert();
 }
 document.querySelectorAll("[data-title-art]").forEach(el=>{
  const def=byId(el.dataset.titleArt);
@@ -12447,7 +12808,15 @@ document.getElementById("listWrap").addEventListener("click",e=>{
  else e.currentTarget.classList.remove("open");
 });
 
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!promptOpen)closeDetail();});
+document.addEventListener("keydown",e=>{
+ if(e.key!=="Escape"||promptOpen)return;
+ closeDetail();
+ const list=document.getElementById("listWrap");
+ if(list.classList.contains("open")){
+   if(guideOpen)closeGuide();
+   else list.classList.remove("open");
+ }
+});
 window.addEventListener("resize",()=>render());
 applyFxSpeed();
 newGame(); /* タイトル画面の裏で対戦を用意する。CPU対戦を選ぶまで開始しない */
