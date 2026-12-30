@@ -2089,6 +2089,64 @@ header{flex:none;height:40px}
 #mSurrender,#mSurrenderCpu{border-color:#ff8a7a;color:#ffe3de;
  background:linear-gradient(180deg,rgba(150,35,45,.4),rgba(80,12,24,.5))}
 #mSurrenderCpu small{display:inline;margin-left:8px}
+
+/* 先攻・後攻コイントス */
+#coinWrap{position:fixed;inset:0;z-index:70;display:none;place-items:center;
+ background:radial-gradient(ellipse 82% 56% at 50% 42%,rgba(24,38,102,.58),rgba(3,5,18,.88) 76%);
+ padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+ opacity:1;transition:opacity .28s ease}
+#coinWrap.open{display:grid}
+#coinWrap.closing{opacity:0;pointer-events:none}
+.coinbox{text-align:center;padding:18px 16px;max-width:94vw;animation:coinBoxIn .32s cubic-bezier(.16,1.4,.3,1)}
+@keyframes coinBoxIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+.cointitle{font-family:var(--font);font-size:21px;color:#ffe9a8;letter-spacing:.08em;
+ text-shadow:2px 2px 0 #01041a,0 0 14px rgba(245,197,66,.55)}
+.coinlegend{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.coinlegend span{font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;border:2px solid}
+.coinlegend .lg-front{color:#ffe9a8;border-color:#d9a514;background:rgba(90,58,0,.45)}
+.coinlegend .lg-back{color:#cfe6ff;border-color:#7fb2d9;background:rgba(18,50,84,.5)}
+.coinstage{height:230px;display:grid;place-items:center;position:relative;perspective:720px}
+.coinshadow{position:absolute;bottom:16px;left:50%;width:112px;height:20px;margin-left:-56px;
+ border-radius:50%;background:rgba(0,0,0,.6);filter:blur(3px)}
+#coinWrap.tossing .coinshadow{animation:coinShadow var(--coinms,1500ms) cubic-bezier(.25,.6,.35,1) forwards}
+@keyframes coinShadow{0%{transform:scale(.72);opacity:.85}38%{transform:scale(.42);opacity:.35}
+ 72%{transform:scale(1);opacity:.9}86%{transform:scale(.82);opacity:.7}100%{transform:scale(1);opacity:.9}}
+.cointoss{width:146px;height:146px;transform-style:preserve-3d}
+#coinWrap.tossing .cointoss{animation:coinArc var(--coinms,1500ms) cubic-bezier(.25,.6,.35,1) forwards}
+@keyframes coinArc{0%{transform:translateY(48px) scale(.8)}38%{transform:translateY(-74px) scale(1.07)}
+ 72%{transform:translateY(12px) scale(.96)}86%{transform:translateY(-15px) scale(1.01)}
+ 100%{transform:translateY(0) scale(1)}}
+.coin{width:100%;height:100%;position:relative;transform-style:preserve-3d}
+#coinWrap.tossing .coin{animation:coinFlip var(--coinms,1500ms) cubic-bezier(.15,.65,.25,1) forwards}
+#coinWrap.landed .coin{transform:rotateY(var(--coinrot,1440deg))}
+@keyframes coinFlip{0%{transform:rotateY(0deg) rotateZ(-7deg)}
+ 100%{transform:rotateY(var(--coinrot,1440deg)) rotateZ(0deg)}}
+.coinface{position:absolute;inset:0;border-radius:50%;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.coinface::before{content:"";position:absolute;inset:11px;border-radius:50%;border:3px dashed rgba(90,58,0,.5)}
+.coinface.front{background:radial-gradient(circle at 34% 28%,#fff3cf,#ffd94d 42%,#d9a514 78%,#a87b08);
+ border:5px solid #ffe9a8;color:#5a3a00;
+ box-shadow:inset 0 0 0 4px rgba(122,84,0,.55),inset 0 -14px 26px rgba(122,84,0,.45),0 12px 30px rgba(0,0,0,.65)}
+.coinface.back{background:radial-gradient(circle at 34% 28%,#ffffff,#cfe6ff 42%,#7fb2d9 78%,#4a7ba6);
+ border:5px solid #eaf4ff;color:#16324f;transform:rotateY(180deg);
+ box-shadow:inset 0 0 0 4px rgba(22,50,79,.45),inset 0 -14px 26px rgba(22,50,79,.4),0 12px 30px rgba(0,0,0,.65)}
+.coinface.back::before{border-color:rgba(22,50,79,.45)}
+.coinmark{font-family:var(--font);font-size:62px;line-height:1;text-shadow:2px 2px 0 rgba(255,255,255,.45)}
+.coinsub{font-family:var(--font);font-size:19px;margin-top:3px;letter-spacing:.2em}
+.coinresult{min-height:66px;font-family:var(--font);font-size:31px;line-height:1.15;color:#fff;opacity:0;
+ text-shadow:2px 2px 0 #01041a,0 0 18px rgba(245,197,66,.6)}
+.coinresult .sub{display:block;font-size:14px;color:#ffe9a8;margin-top:5px;letter-spacing:.04em}
+.coinresult.mine{color:#7fe6a8}
+.coinresult.opp{color:#ffb08a}
+.coinresult.show{animation:coinResultPop .45s cubic-bezier(.16,1.5,.3,1) forwards}
+@keyframes coinResultPop{0%{opacity:0;transform:scale(.65) rotate(-3deg)}
+ 60%{opacity:1;transform:scale(1.1) rotate(1deg)}100%{opacity:1;transform:scale(1)}}
+.coinhint{margin-top:6px;font-size:12px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){
+ #coinWrap.tossing .cointoss,#coinWrap.tossing .coin,#coinWrap.tossing .coinshadow,
+ .coinbox,.coinresult.show{animation:none}
+ .coinresult.show{opacity:1}
+}
 </style>
 </head>
 <body>
@@ -2151,6 +2209,20 @@ header{flex:none;height:40px}
 <div class="sheetwrap" id="promptWrap"><div class="sheet" id="promptSheet"></div></div>
 <div class="sheetwrap" id="listWrap"><div class="sheet" id="listSheet"></div></div>
 <div id="fx"><svg id="fxArrow"></svg><div id="fxFlash"></div><div id="fxBanner"></div></div>
+<div id="coinWrap" role="dialog" aria-label="先攻・後攻を決めるコイントス" aria-live="polite">
+ <div class="coinbox">
+  <div class="cointitle">◆ 先攻・後攻を決める ◆</div>
+  <div class="coinlegend"><span class="lg-front">表＝あなた先攻</span><span class="lg-back" id="coinLegendBack">裏＝CPU先攻</span></div>
+  <div class="coinstage"><div class="coinshadow" aria-hidden="true"></div>
+   <div class="cointoss"><div class="coin" id="coinEl" aria-hidden="true">
+    <div class="coinface front"><span class="coinmark">先</span><span class="coinsub">表</span></div>
+    <div class="coinface back"><span class="coinmark">後</span><span class="coinsub">裏</span></div>
+   </div></div>
+  </div>
+  <div class="coinresult" id="coinResult"></div>
+  <div class="coinhint">タップで早送り</div>
+ </div>
+</div>
 <div id="toast"></div>
 <div id="gameover"><div class="box"><h1 id="goTitle"></h1><p id="goSub"></p>
 <button class="act primary" id="goRestart">もう一度対戦</button>
@@ -3341,7 +3413,8 @@ let gameSeq=0;          /* 再戦のたびに増やし、古い対戦の予約�
 let guideOpen=false;    /* ガイド表示中はCPU先攻の開始を待たせる */
 let titleOpen=true;     /* タイトル表示中は対戦を始めない（起動時・対戦終了後だけ表示） */
 let pendingCpuFirstSeq=-1;
-let pendingFirstBanner=null; /* 初回ガイド表示中は先攻バナーを閉じた後に出す */
+let pendingFirstBanner=null; /* 初回ガイド表示中はコイントスを閉じた後に出す */
+let coinOpen=false,coinTimers=[],coinDoneCb=null,coinSeq=-1,coinGen=0,coinLanded=false;
 let promptOpen=false; /* 選択待ち中は盤面タップを詳細に化けさせない */
 function inst(defId){return{uid:uid++,defId,tapped:false,sick:false,mods:[],stack:[]};}
 function newPlayer(){return{deck:[],hand:[],shields:[],mana:[],zone:[],grave:[]};}
@@ -3376,13 +3449,18 @@ function newGame(){
  setStep("対戦開始：先攻は"+nameOf(first)+"（先攻1ターン目はドローなし）・あなたは"+
    (first==="me"?"先攻":"後攻"));
  render();
- if(guideOpen||titleOpen)pendingFirstBanner={seq:seq,first:first};
- else{
-   fxBanner(first==="me"?"先攻はあなた！":"先攻はCPU",
-     "先攻1ターン目はドローなし",first==="me"?"#37d67a":"#ff8a5d",1150);
-   if(audioCtx)se("turn");
+ if(guideOpen||titleOpen){
+   pendingFirstBanner={seq:seq,first:first};
+   if(first==="cpu")scheduleCpuFirst(seq); /* ガイド・タイトルを出るまで待つ */
+ }else{
+   pendingFirstBanner=null;
+   S.busy=true;render(); /* コイントス中は操作を受け付けない */
+   playCoinToss(first,seq,()=>{
+     if(seq!==gameSeq||!S||S.over)return;
+     S.busy=false;render();
+     if(first==="cpu")scheduleCpuFirst(seq);
+   });
  }
- if(first==="cpu")scheduleCpuFirst(seq);
  bgmOnNewGame(); /* 再戦時は曲頭から */
 }
 /* CPU先攻の開始。ガイド表示中は閉じるまで待たせ、
@@ -3551,7 +3629,7 @@ function updateStepHint(){}
 document.addEventListener("pointerdown",e=>{
  ensureAudio();bgmStart(false); /* 最初のタップでBGM開始（自動再生制限対策） */
  /* 盤面タップで早送り。ヘッダーや中央バー等の操作部品では早送りしない */
- if(S&&S.busy&&!titleOpen&&!e.target.closest("#promptWrap,#detailWrap,#listWrap,#stepNow,header,select"))skipFx=true;
+ if(S&&S.busy&&!titleOpen&&!e.target.closest("#promptWrap,#detailWrap,#listWrap,#stepNow,#coinWrap,header,select"))skipFx=true;
 });
 async function wait(ms){ /* 演出待ち。速度倍率を掛け、盤面タップで早送り */
  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)ms=Math.min(ms,60);
@@ -3609,6 +3687,8 @@ function se(kind){
   case "mana":tone(659,.14,"square",.055);tone(988,.12,"square",.04,null,.06);break;
   case "draw":tone(880,.09,"square",.025,1175);break;
   case "turn":tone(523,.13,"square",.05);tone(659,.13,"square",.05,null,.08);break;
+  case "coinToss":[1568,2093,2637,3136].forEach((f,i)=>tone(f,.12,"square",.032,null,i*.09));break;
+  case "coinLand":tone(2637,.28,"square",.055);tone(3520,.36,"square",.042,null,.05);noiseSe(.08,.045);break;
   case "target":tone(1047,.11,"square",.04);break;
   case "effect":tone(740,.15,"square",.05,988);break;
   case "win":[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,"square",.075,null,i*.12));break;
@@ -3923,6 +4003,70 @@ function hideBanner(){
  const b=document.getElementById("fxBanner");
  if(b)b.classList.remove("show");
  clearTimeout(bannerTimer);
+}
+/* 先攻・後攻のコイントス。表（金・先）＝あなた先攻、裏（銀・後）＝相手先攻。
+   結果は対戦開始時に決まっている先攻側に合わせて着地させる。
+   タップで着地まで早送り、もう一度タップで閉じる。終わったら onDone を呼ぶ。 */
+function playCoinToss(first,seq,onDone){
+ const wrap=document.getElementById("coinWrap");
+ if(!wrap){if(onDone)onDone();return;}
+ coinTimers.forEach(clearTimeout);coinTimers=[];
+ const gen=++coinGen;
+ coinOpen=true;coinSeq=seq;coinDoneCb=onDone||null;coinLanded=false;skipFx=false;
+ const mine=first===myKey;
+ const oppName=nameOf(oppOf(myKey));
+ document.getElementById("coinLegendBack").textContent="裏＝"+oppName+"先攻";
+ const result=document.getElementById("coinResult");
+ result.className="coinresult";result.innerHTML="";
+ wrap.classList.remove("open","tossing","landed","closing");
+ const reduced=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+ const mult=Math.min(fxMult(),1.25); /* ゆっくりでも長くなりすぎないよう上限を付ける */
+ const tossMs=reduced?60:Math.round(1500*mult);
+ const holdMs=reduced?550:Math.round(950*mult);
+ wrap.style.setProperty("--coinms",tossMs+"ms");
+ wrap.style.setProperty("--coinrot",(mine?1440:1620)+"deg");
+ wrap.classList.add("open");
+ void wrap.offsetWidth; /* アニメーションを最初から再生させる */
+ wrap.classList.add("tossing");
+ if(audioCtx)se("coinToss");
+ const land=()=>{
+   if(coinLanded||gen!==coinGen)return;
+   coinLanded=true;
+   wrap.classList.add("landed");
+   result.className="coinresult show "+(mine?"mine":"opp");
+   result.innerHTML=(mine?"先攻はあなた！":"先攻は"+esc(oppName))+
+     '<span class="sub">'+(mine?"表":"裏")+"が出た・先攻1ターン目はドローなし</span>";
+   if(audioCtx){se("coinLand");if(mine)setTimeout(()=>{if(gen===coinGen)se("turn");},190);}
+   fxFlash(mine?"#37d67a":"#ff8a5d");
+   particlesAt(window.innerWidth/2,window.innerHeight*.42,mine?"#37d67a":"#ff8a5d",18);
+   if(seq===gameSeq&&S&&!S.over)
+     log("コイントス："+(mine?"表":"裏")+"！先攻は"+nameOf(first)+"。");
+ };
+ coinTimers.push(setTimeout(land,tossMs));
+ coinTimers.push(setTimeout(()=>finishCoinToss(seq,gen),tossMs+holdMs));
+ wrap.onclick=()=>{
+   skipFx=false;
+   if(gen!==coinGen)return;
+   coinTimers.forEach(clearTimeout);coinTimers=[];
+   if(!coinLanded){
+     wrap.classList.remove("tossing"); /* 着地面のまま止める */
+     land();
+     coinTimers.push(setTimeout(()=>finishCoinToss(seq,gen),reduced?220:680));
+   }else finishCoinToss(seq,gen);
+ };
+}
+function finishCoinToss(seq,gen){
+ if(!coinOpen||seq!==coinSeq||gen!==coinGen)return;
+ coinTimers.forEach(clearTimeout);coinTimers=[];
+ const cb=coinDoneCb;coinDoneCb=null;coinOpen=false;skipFx=false;
+ const wrap=document.getElementById("coinWrap");
+ if(wrap){
+   wrap.classList.add("closing");
+   setTimeout(()=>{ /* 次のコイントスが始まっていたら消さない */
+     if(gen===coinGen)wrap.classList.remove("open","tossing","landed","closing");
+   },300);
+ }
+ if(cb)cb();
 }
 function fxFlash(color){
  const f=document.getElementById("fxFlash");if(!f)return;
@@ -9708,7 +9852,7 @@ function guidePages(){
  return [
   {title:"勝ち方と先攻・後攻",html:
    "<p class='glead'>相手の<b>シールド5枚</b>を全部割って、シールドが0枚の相手を<b>直接攻撃</b>したら勝ちです。山札からカードを引けなくなっても負けになります。</p>"+
-   "<p class='glead'>先攻・後攻は対戦ごとにランダムで決まり、<b>先攻の1ターン目だけドローがありません</b>。後攻は1ターン目からドローできます。</p>"+
+   "<p class='glead'>先攻・後攻は対戦ごとにコイントスで決まり（表＝あなた先攻、裏＝相手先攻）、<b>先攻の1ターン目だけドローがありません</b>。後攻は1ターン目からドローできます。</p>"+
    "<div class='gdiagram'>"+
    "<div class='gd-row foe'><b>CPU側</b><span>手札・シールド・墓地・マナ</span></div>"+
    "<div class='gd-row foe'><b>バトルゾーン</b><span>CPUのモンスター</span></div>"+
@@ -9745,7 +9889,7 @@ function guidePages(){
    row("速","演出速度","右上の速度ボタンで、カードの実行演出を「ゆっくり／普通／速い」に切り替えられます。演出中は盤面タップで早送りもできます。")},
   {title:"友達と対人戦",html:
    row("部","部屋を作る・入る","☰メニューの「友達と対人戦」から部屋を作ると4桁のコードが出ます。友達はそのコードを入れて入ります。2人そろったら、各自デッキを選んで「準備OK」を押すと対戦が始まります。")+
-   row("組","デッキは各自のもの","保存デッキ・自由構築したデッキ・既定デッキから選べます。先攻・後攻はランダムで決まります。")+
+   row("組","デッキは各自のもの","保存デッキ・自由構築したデッキ・既定デッキから選べます。先攻・後攻はコイントスで決まります。")+
    row("伏","見えない情報","相手の手札とシールドの中身は見えません。相手の番は操作できず、相手の行動は中央バーとログで追えます。ブロック宣言やS・トリガー、効果の対象選択は、決める側にだけ選択画面が出ます。")+
    row("再","再戦・降参・切断","勝敗画面の「もう一度対戦」を両者が押すと、同じ部屋で再戦できます。デッキを変えたい時は「部屋ロビーへ」から選び直せます。降参は☰メニューの確認画面からで、相手の接続が切れた時は15秒待ってから切断勝ちになります。")+
    row("録","記録は別々","対人戦の勝敗はCPU対戦の記録と分けて残ります。☰メニューの「対戦記録」の「対人戦履歴」で見られます。")},
@@ -9782,10 +9926,17 @@ function closeGuide(){
  document.getElementById("listWrap").classList.remove("open");
  if(titleOpen)return; /* タイトルから開いたガイドを閉じても対戦は始めない */
  if(pendingFirstBanner&&pendingFirstBanner.seq===gameSeq&&S&&!S.over){
-   const f=pendingFirstBanner.first;
-   fxBanner(f==="me"?"先攻はあなた！":"先攻はCPU",
-     "先攻1ターン目はドローなし",f==="me"?"#37d67a":"#ff8a5d",1150);
-   if(audioCtx)se("turn");
+   const f=pendingFirstBanner.first,seq=gameSeq;
+   pendingFirstBanner=null;
+   S.busy=true;render();
+   playCoinToss(f,seq,()=>{
+     if(seq!==gameSeq||!S||S.over)return;
+     S.busy=false;render();
+     if(pendingCpuFirstSeq===gameSeq&&S.firstTurn&&S.active==="cpu")
+       scheduleCpuFirst(gameSeq);
+     else pendingCpuFirstSeq=-1;
+   });
+   return;
  }
  pendingFirstBanner=null;
  /* ガイドの間待たせていたCPU先攻があれば、ここで開始する */
@@ -10130,7 +10281,7 @@ function showPvpEntry(){
  openList("<h2>友達と対人戦</h2>"+
   "<div class='sub'>部屋コード4桁で友達とリアルタイム対戦できます。"+
   "デッキは各自の保存デッキ・構築デッキ・既定デッキから選べます。"+
-  "先攻・後攻はランダムで、相手の手札とシールドの中身は見えません。</div>"+
+  "先攻・後攻はコイントスで決まり、相手の手札とシールドの中身は見えません。</div>"+
   (PVP.entryError?"<div class='savestate warn'>"+esc(PVP.entryError)+"</div>":"")+
   "<div class='actrow'>"+
   "<button class='act primary' id='pvpCreate'>部屋を作る<small>4桁のコードが出るので友達に伝えてください</small></button>"+
@@ -10289,8 +10440,14 @@ function pvpSetupMatch(data){
  setStep("対人戦開始：先攻は"+nameOf(first)+"・あなたは"+(first===myKey?"先攻":"後攻"));
  render();
  bgmOnNewGame();
- Promise.resolve(startTurn(first)).catch(e=>{
-  if(!e||e.message!=="pvp-abort")console.error(e);
+ const seq=gameSeq;
+ S.busy=true;render(); /* コイントス中は両者とも操作できない */
+ playCoinToss(first,seq,()=>{
+  if(seq!==gameSeq||!S||S.over)return;
+  S.busy=false;
+  Promise.resolve(startTurn(first)).catch(e=>{
+   if(!e||e.message!=="pvp-abort")console.error(e);
+  });
  });
 }
 function pvpOnMatchEnd(winner){
@@ -10355,6 +10512,8 @@ async function pvpProcessQueue(){
  if(PVP.processing)return;
  PVP.processing=true;
  while(PVP.intentQueue.length){
+  /* 相手のコイントスが先に終わって行動が届いても、自分の開始処理より先に適用しない */
+  while(coinOpen)await new Promise(r=>setTimeout(r,60));
   const item=PVP.intentQueue.shift();
   if(S){S.busy=true;render();}
   try{await pvpApplyIntent(item.action,item.actor);}
