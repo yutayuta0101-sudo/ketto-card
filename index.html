@@ -10504,8 +10504,20 @@ function copySlotCode(i){
   "「"+d.name+"」のコードをコピーしました":
   "コピーできませんでした。構築画面の「保存・コード」からコピーしてください"));
 }
+/* CPU対戦の途中はデッキを変えられない。変える時は対戦の終了か
+   降参のあとに選び直す（タイトル表示中・終了後は対象外。
+   対人戦はロビーで選び直す既存の流れのまま） */
+function cpuMatchInProgress(){
+ return !pvpInRoom()&&!titleOpen&&!!S&&!S.over;
+}
+function deckChangeBlocked(){
+ if(!cpuMatchInProgress())return false;
+ toast("CPU対戦中はデッキを変えられません。終了か降参のあとに変えてください");
+ return true;
+}
 function showDecks(side,page){
  if(pvpInRoom()){showPvpDecks(0);return;}
+ if(deckChangeBlocked())return;
  side=side||"me";page=page||0;
  const current=side==="me"?deckMe:deckCpu;
  const keys=Object.keys(DECKS).filter(k=>!k.startsWith("custom")||savedDecks[+k.slice(6)]);
@@ -10532,13 +10544,7 @@ function showDecks(side,page){
  document.querySelectorAll("[data-deck-side]").forEach(b=>b.onclick=()=>showDecks(b.dataset.deckSide,0));
  bindPager(d=>showDecks(side,page+d));
  document.querySelectorAll("[data-deck]").forEach(b=>b.onclick=()=>{
-   const inMatch=!titleOpen&&S&&!S.over&&!pvpInRoom();
-   if(inMatch&&b.dataset.confirm!=="1"){
-     b.dataset.confirm="1";
-     b.innerHTML="対戦を終わらせて切り替えますか？<small>もう一度押すと新しい対戦が始まります（今の対戦は記録されません）</small>";
-     toast("対戦中です。切り替える場合はもう一度押してください");
-     return;
-   }
+   if(deckChangeBlocked())return; /* 対戦中はここへ来ないはずだが念のため */
    if(side==="me")deckMe=b.dataset.deck;else deckCpu=b.dataset.deck;
    document.getElementById("listWrap").classList.remove("open");restart();
  });
@@ -10567,6 +10573,7 @@ let builder={slot:0,civ:"light",set:"DM-08",page:0,view:"cards",name:"",
  q:"",type:"all",cost:"all",sort:"set"};
 function builderIds(){return builderDrafts[builder.slot];}
 function openBuilder(slot,view){
+ if(deckChangeBlocked())return;
  builder.slot=slot;builder.page=0;builder.view=view||"cards";
  builder.q="";builder.type="all";builder.cost="all";
  ensureBuilderSlot(slot);
@@ -10769,9 +10776,10 @@ function showBuilder(){
      :"保存しましたが端末保存できません。コードを保管してください");
  }
  const saveBtn=document.getElementById("bSave");
- if(saveBtn)saveBtn.onclick=()=>{doSave();showBuilder();};
+ if(saveBtn)saveBtn.onclick=()=>{if(deckChangeBlocked())return;doSave();showBuilder();};
  const useMe=document.getElementById("bUseMe");
  if(useMe)useMe.onclick=()=>{
+   if(deckChangeBlocked())return;
    doSave();
    if(pvpInRoom()){
      PVP.deckKey="custom"+builder.slot;
@@ -10786,7 +10794,7 @@ function showBuilder(){
    deckMe="custom"+builder.slot;
    document.getElementById("listWrap").classList.remove("open");restart();};
  const useCpu=document.getElementById("bUseCpu");
- if(useCpu)useCpu.onclick=()=>{doSave();deckCpu="custom"+builder.slot;
+ if(useCpu)useCpu.onclick=()=>{if(deckChangeBlocked())return;doSave();deckCpu="custom"+builder.slot;
    document.getElementById("listWrap").classList.remove("open");restart();};
  const clearBtn=document.getElementById("bClear");
  if(clearBtn)clearBtn.onclick=()=>{
@@ -11189,7 +11197,7 @@ function guidePages(){
    row("直接攻撃で勝ち","相手のシールドが0枚の時にプレイヤーへの攻撃が通れば勝ちです。逆に自分のシールドも守りましょう。")},
   {title:"メニューと便利な操作",html:
    row("タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。種族は詳細と図鑑で確認できます。")+
-   row("メニュー","右上の☰から、友達と対人戦・遊び方ガイド・対戦記録・図鑑（DM-01〜DM-08・全600種）・デッキ選択・デッキ自由構築・テストモード・再戦・降参・CPUの強さ・効果音・BGM（ON/OFFと音量）が使えます。")+
+   row("メニュー","右上の☰から、友達と対人戦・遊び方ガイド・対戦記録・図鑑（DM-01〜DM-08・全600種）・デッキ選択・デッキ自由構築・テストモード・再戦・降参・CPUの強さ・効果音・BGM（ON/OFFと音量）が使えます。CPU対戦の途中はデッキ選択とデッキ自由構築ができず、デッキを変える時は対戦の終了か降参のあとに選び直します。")+
    row("デッキ自由構築","40枚・同名4枚までで組んで、"+DECK_SLOT_COUNT+"個のスロットに保存できます。図鑑と構築では、名前・種族・効果の言葉で全600種を検索できます。")+
    row("保存について",storageOK
      ?"自作デッキはこの端末に保存され、画面を閉じても残ります。デッキコードを使えば別の端末へも持ち出せます。"
@@ -12678,9 +12686,11 @@ function showMenu(){
    (inRoom?"部屋コード "+PVP.code+"・"+pvpRoomScoreLine():"部屋コード6桁でリアルタイム対戦")+"</small></button>"+
   "<button class='act' id='mGuide'>遊び方ガイド<small>画面の見方と対戦の流れ</small></button>"+
   "<button class='act' id='mDex'>図鑑<small>DM-01〜DM-08 全600種</small></button>"+
-  "<button class='act' id='mDeck'>デッキ選択<small>"+
-   (inRoom?"部屋ロビーで自分のデッキを選ぶ":"あなた／CPUのデッキ・コード読み込み")+"</small></button>"+
-  "<button class='act' id='mBuilder'>デッキ自由構築<small>40枚を組んで保存・コード共有</small></button>"+
+  "<button class='act' id='mDeck'"+(inCpuMatch?" disabled":"")+">デッキ選択<small>"+
+   (inCpuMatch?"対戦中は変えられません（終了・降参後）"
+    :inRoom?"部屋ロビーで自分のデッキを選ぶ":"あなた／CPUのデッキ・コード読み込み")+"</small></button>"+
+  "<button class='act' id='mBuilder'"+(inCpuMatch?" disabled":"")+">デッキ自由構築<small>"+
+   (inCpuMatch?"対戦中は変えられません（終了・降参後）":"40枚を組んで保存・コード共有")+"</small></button>"+
   "<button class='act span2' id='mRecords'>対戦記録<small>"+
    ((pvpStatsLine()?pvpStatsLine()+"・":"")+(statsLine()||"CPU戦の勝敗・連勝・デッキ別成績"))+"</small></button>"+
   (inRoom?"<button class='act' id='mTest' disabled>テストモード<small>対人戦では使えません</small></button>"
