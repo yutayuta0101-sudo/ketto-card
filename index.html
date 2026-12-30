@@ -2266,6 +2266,133 @@ header{flex:none;height:40px}
 #hand[data-dense="2"] .card:last-child .tag{display:block}
 #hand[data-dense="2"] .card:last-child .meta{display:block}
 #hand[data-dense="2"] .card:last-child .bot{width:100%;justify-content:space-between}
+
+/* ================================================================
+   S・トリガー発動演出（C案：A＋B）
+   割れたシールドが中央で砕けて光が走り、その光の中から
+   カードが大きく現れて名前が光る。全体の長さは --trigms
+   （JS側で演出速度に合わせて設定）で、各部品はその割合で動く。
+   ================================================================ */
+.trigfx{position:absolute;inset:0;pointer-events:none;z-index:5;font-family:var(--font)}
+.trigfx-dim{position:absolute;inset:0;opacity:0;
+ background:radial-gradient(ellipse 88% 62% at 50% 44%,rgba(4,7,28,.18),rgba(3,5,20,.78) 78%);
+ animation:trigDim var(--trigms) ease-out forwards}
+@keyframes trigDim{0%{opacity:0}16%{opacity:1}84%{opacity:1}100%{opacity:0}}
+/* 放射する光の筋。シールドが砕けた瞬間に広がって回る */
+.trigfx-rays{position:absolute;left:50%;top:44%;width:min(150vmin,760px);aspect-ratio:1;
+ transform:translate(-50%,-50%) scale(.25) rotate(0deg);opacity:0;border-radius:50%;
+ background:repeating-conic-gradient(from 0deg,
+  rgba(255,233,168,.5) 0deg 5deg,transparent 5deg 16deg,
+  color-mix(in srgb,var(--trigc,#f5c542) 55%,transparent) 16deg 20deg,transparent 20deg 32deg);
+ -webkit-mask-image:radial-gradient(circle,#000 0 34%,transparent 68%);
+ mask-image:radial-gradient(circle,#000 0 34%,transparent 68%);
+ animation:trigRays var(--trigms) ease-out forwards}
+@keyframes trigRays{0%,24%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(0deg)}
+ 38%{opacity:.95}
+ 72%{opacity:.55;transform:translate(-50%,-50%) scale(1) rotate(38deg)}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.12) rotate(52deg)}}
+/* 横に走る光の帯 */
+.trigfx-sweep{position:absolute;left:-30%;right:-30%;top:44%;height:14px;margin-top:-7px;opacity:0;
+ background:linear-gradient(90deg,transparent,#fff6d8 22%,var(--trigc,#f5c542) 50%,#fff6d8 78%,transparent);
+ box-shadow:0 0 26px 8px color-mix(in srgb,var(--trigc,#f5c542) 65%,transparent);
+ transform:rotate(-7deg) scaleX(.2);
+ animation:trigSweep var(--trigms) ease-out forwards}
+@keyframes trigSweep{0%,26%{opacity:0;transform:rotate(-7deg) scaleX(.2)}
+ 34%{opacity:1}
+ 52%{opacity:0;transform:rotate(-7deg) scaleX(1.15)}
+ 100%{opacity:0;transform:rotate(-7deg) scaleX(1.15)}}
+/* シールド本体：6つの破片に分かれて飛ぶ */
+.trigfx-shield{position:absolute;left:50%;top:44%;width:min(44vw,186px);aspect-ratio:.8;
+ transform:translate(-50%,-50%);animation:trigShieldIn var(--trigms) ease-out forwards}
+@keyframes trigShieldIn{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}
+ 14%{opacity:1;transform:translate(-50%,-50%) scale(.96)}
+ 20%{transform:translate(-51.5%,-50%) scale(1) rotate(-1.6deg)}
+ 25%{transform:translate(-48.5%,-50%) scale(1.02) rotate(1.6deg)}
+ 30%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.trigfx-shard{position:absolute;inset:0;
+ background:linear-gradient(165deg,#bdeaff 0%,#4db2f5 42%,#1663c4 78%,#0b3f8f 100%);
+ filter:drop-shadow(0 6px 14px rgba(3,8,34,.65));
+ animation:trigShard var(--trigms) cubic-bezier(.16,.7,.3,1) forwards}
+.trigfx-shard::after{content:"";position:absolute;inset:0;
+ background:linear-gradient(115deg,rgba(255,255,255,.75),transparent 42%)}
+@keyframes trigShard{0%,29%{transform:translate(0,0) rotate(0deg);opacity:1;filter:brightness(1)}
+ 33%{filter:brightness(2.6)}
+ 58%,100%{transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.72);opacity:0;filter:brightness(1.7)}}
+.trigfx-shard.s1{clip-path:polygon(8% 0,50% 0,50% 38%,26% 30%,4% 34%);--sx:-128px;--sy:-96px;--sr:-64deg}
+.trigfx-shard.s2{clip-path:polygon(50% 0,92% 0,96% 34%,72% 28%,50% 38%);--sx:132px;--sy:-88px;--sr:58deg}
+.trigfx-shard.s3{clip-path:polygon(4% 34%,26% 30%,50% 38%,44% 68%,12% 66%);--sx:-148px;--sy:16px;--sr:-38deg}
+.trigfx-shard.s4{clip-path:polygon(50% 38%,72% 28%,96% 34%,88% 66%,56% 68%);--sx:150px;--sy:24px;--sr:44deg}
+.trigfx-shard.s5{clip-path:polygon(12% 66%,44% 68%,50% 100%,30% 90%);--sx:-84px;--sy:118px;--sr:52deg}
+.trigfx-shard.s6{clip-path:polygon(44% 68%,56% 68%,88% 66%,70% 90%,50% 100%);--sx:92px;--sy:122px;--sr:-56deg}
+/* ひび：砕ける直前に白く光る */
+.trigfx-cracks{position:absolute;inset:0;opacity:0;animation:trigCracks var(--trigms) linear forwards}
+.trigfx-cracks svg{width:100%;height:100%;overflow:visible}
+.trigfx-cracks polyline{fill:none;stroke:#fff;stroke-width:3;stroke-linejoin:round;
+ filter:drop-shadow(0 0 5px #bdeaff)}
+@keyframes trigCracks{0%,17%{opacity:0}24%{opacity:1}32%,100%{opacity:0}}
+.trigfx-gem{position:absolute;left:50%;top:44%;width:26px;height:26px;margin:-13px 0 0 -13px;
+ background:linear-gradient(145deg,#fff6d8,#f5c542 58%,#b8860b);transform:rotate(45deg);
+ box-shadow:0 0 18px 5px rgba(245,197,66,.75);
+ animation:trigGem var(--trigms) ease-out forwards}
+@keyframes trigGem{0%,26%{opacity:0;transform:rotate(45deg) scale(.4)}
+ 33%{opacity:1;transform:rotate(45deg) scale(1.5)}
+ 52%,100%{opacity:0;transform:rotate(225deg) scale(2.6)}}
+/* 大きく現れるカード */
+.trigfx-stage{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);
+ width:min(70vw,258px,42dvh);text-align:center;
+ animation:trigStage var(--trigms) cubic-bezier(.16,1.25,.3,1) forwards}
+@keyframes trigStage{0%,34%{opacity:0;transform:translate(-50%,-38%) scale(.55) rotate(-4deg)}
+ 50%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(1deg)}
+ 60%{transform:translate(-50%,-50%) scale(1) rotate(0deg)}
+ 88%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+ 100%{opacity:0;transform:translate(-50%,-56%) scale(1.03)}}
+.trigfx-label{font-size:clamp(24px,7.4vw,34px);font-weight:900;letter-spacing:.06em;color:#fff;
+ text-shadow:0 0 16px var(--trigc,#f5c542),0 0 34px rgba(245,197,66,.8),0 3px 0 rgba(0,0,0,.6);
+ animation:trigLabel var(--trigms) ease-out forwards}
+@keyframes trigLabel{0%,38%{opacity:0;transform:scale(1.7)}
+ 50%{opacity:1;transform:scale(.96)}
+ 58%,100%{opacity:1;transform:scale(1)}}
+.trigfx-who{display:inline-block;margin:3px 0 8px;padding:1px 12px;border-radius:999px;
+ background:rgba(7,10,32,.88);border:1px solid var(--goldline);color:#ffe9a8;
+ font-size:12.5px;font-weight:800;letter-spacing:.08em}
+.trigfx-card{position:relative;border:3px solid var(--goldbright);border-radius:10px;overflow:hidden;
+ background:linear-gradient(170deg,var(--c1,#ffe9a8),var(--c2,#8a6420));
+ box-shadow:0 0 0 2px rgba(4,6,24,.9),0 0 34px 6px color-mix(in srgb,var(--trigc,#f5c542) 62%,transparent),
+  0 18px 38px rgba(2,4,18,.75);padding:8px 8px 9px}
+.trigfx-card::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.55) 47%,transparent 62%);
+ transform:translateX(-130%);animation:trigCardShine var(--trigms) ease-out forwards}
+@keyframes trigCardShine{0%,52%{transform:translateX(-130%)}
+ 78%,100%{transform:translateX(130%)}}
+.trigfx-art{position:relative;height:min(168px,25dvh);border:2px solid rgba(4,6,24,.75);border-radius:6px;
+ overflow:hidden;background:linear-gradient(180deg,var(--sky1,#fff6d8),var(--sky2,#e9b93c))}
+.trigfx-art .artimg{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;
+ filter:drop-shadow(0 5px 8px rgba(4,8,34,.5))}
+.trigfx-art .noart{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:2px}
+.trigfx-nameplate{display:flex;align-items:center;gap:7px;margin-top:8px;padding:5px 8px;
+ background:rgba(6,9,30,.92);border:1px solid var(--goldline);border-radius:6px;text-align:left}
+.trigfx-cost{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#fff6d8,#f5c542 62%,#a87408);color:#241a02;
+ font-size:16px;font-weight:900;box-shadow:inset 0 0 0 2px rgba(90,60,0,.55)}
+.trigfx-name{flex:1;min-width:0;font-size:19px;font-weight:900;line-height:1.25;color:#fff;
+ overflow-wrap:anywhere;
+ background:linear-gradient(100deg,#fff 30%,#ffe98a 47%,#fff 58%,#ffd94d 72%,#fff 88%);
+ background-size:240% 100%;background-position:115% 0;
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 0 7px color-mix(in srgb,var(--trigc,#f5c542) 85%,transparent))
+  drop-shadow(0 2px 2px rgba(0,0,0,.85));
+ animation:trigNameShine var(--trigms) ease-out forwards}
+.trigfx-name.long{font-size:15.5px}
+@keyframes trigNameShine{0%,50%{background-position:115% 0}
+ 82%,100%{background-position:-45% 0}}
+.trigfx-meta{margin-top:6px;padding:3px 6px;border-radius:5px;background:rgba(6,9,30,.78);
+ color:#f3e3b3;font-size:12px;font-weight:800;letter-spacing:.04em}
+@media (max-height:600px){
+ .trigfx-stage{width:min(64vw,224px,40dvh)}
+ .trigfx-art{height:min(128px,22dvh)}
+ .trigfx-label{font-size:23px}
+ .trigfx-name{font-size:16.5px}.trigfx-name.long{font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -4263,6 +4390,62 @@ function hideBanner(){
  const b=document.getElementById("fxBanner");
  if(b)b.classList.remove("show");
  clearTimeout(bannerTimer);
+}
+/* S・トリガー発動演出（C案）：中央でシールドが砕けて光が走り、
+   その光の中からカードが大きく現れて名前が光る。
+   盤面タップで早送りでき、終わるまで効果の解決を待たせる */
+let trigFxToken=0;
+async function fxTriggerShow(def,owner){
+ const fx=document.getElementById("fx");
+ if(!fx){await wait(520);return;}
+ hideBanner();
+ const token=++trigFxToken;
+ const reduced=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+ const base=reduced?260:1220;
+ /* ゆっくりでも間延びしないよう倍率に上限を付ける（コイントスと同じ考え方） */
+ const ms=Math.round(base*Math.min(fxMult(),1.35));
+ const meta=CIV[def.civ].n+"文明 / "+
+  (def.type==="creature"?(def.evo?"進化クリーチャー":"クリーチャー")+"・"+def.race+" / パワー"+def.power:"呪文");
+ const el=document.createElement("div");
+ el.className="trigfx";
+ el.setAttribute("aria-hidden","true");
+ el.style.setProperty("--trigms",ms+"ms");
+ el.style.setProperty("--trigc",CIV[def.civ].c);
+ el.innerHTML=
+  '<div class="trigfx-dim"></div><div class="trigfx-rays"></div>'+
+  '<div class="trigfx-shield">'+
+   '<span class="trigfx-shard s1"></span><span class="trigfx-shard s2"></span>'+
+   '<span class="trigfx-shard s3"></span><span class="trigfx-shard s4"></span>'+
+   '<span class="trigfx-shard s5"></span><span class="trigfx-shard s6"></span>'+
+   '<span class="trigfx-cracks"><svg viewBox="0 0 100 125" preserveAspectRatio="none">'+
+    '<polyline points="50,0 50,47 33,40 4,42"/><polyline points="50,47 72,35 96,42"/>'+
+    '<polyline points="50,47 44,85 12,82"/><polyline points="50,47 56,85 88,82"/>'+
+    '<polyline points="44,85 50,125"/><polyline points="56,85 50,125"/></svg></span>'+
+  '</div><div class="trigfx-gem"></div><div class="trigfx-sweep"></div>'+
+  '<div class="trigfx-stage"><div class="trigfx-label">S・トリガー！</div>'+
+   '<div class="trigfx-who">'+esc(nameOf(owner))+'のシールドから</div>'+
+   '<div class="trigfx-card civ-'+def.civ+'">'+
+    '<div class="trigfx-art">'+civMarkHTML(def,"detail")+'</div>'+
+    '<div class="trigfx-nameplate"><span class="trigfx-cost">'+def.cost+'</span>'+
+     '<span class="trigfx-name'+(def.name.length>12?" long":"")+'">'+esc(def.name)+'</span></div>'+
+    '<div class="trigfx-meta">'+esc(meta)+'</div>'+
+   '</div></div>';
+ fx.appendChild(el);
+ se("shield");
+ const reveal=setTimeout(()=>{
+   if(token!==trigFxToken)return;
+   fxFlash(CIV[def.civ].c);se("trigger");
+   particlesAt(window.innerWidth/2,window.innerHeight*.44,CIV[def.civ].c,24);
+   particlesAt(window.innerWidth/2,window.innerHeight*.44,"#ffe98a",14);
+ },Math.round(ms*.36));
+ try{
+   /* wait() は演出速度の倍率を掛けるので、実時間 ms になるよう割り戻す */
+   await wait(ms/fxMult());
+ }finally{
+   clearTimeout(reveal);
+   if(token===trigFxToken)trigFxToken++;
+   el.remove();
+ }
 }
 /* 先攻・後攻のコイントス。表（金・先）＝あなた先攻、裏（銀・後）＝相手先攻。
    結果は対戦開始時に決まっている先攻側に合わせて着地させる。
@@ -7816,8 +7999,7 @@ async function breakOneShield(p,attacker){
    else use=cpuUseTrigger(sdef);
    if(!use)continue;
    setStep("S・トリガー！"+nameOf(o)+"は「"+sdef.name+"」をコストなしで使う");
-   fxBanner("S・トリガー！","「"+sdef.name+"」",CIV[sdef.civ].c,920);
-   fxFlash("#f5c542");se("trigger");render();await wait(760);
+   render();await fxTriggerShow(sdef,o);
    if(sdef.type==="creature"){
      if(sdef.evo&&!evoBases(o,sdef).length)log("進化元がいないため出せない。");
      else await summon(o,shield,true);
@@ -8164,8 +8346,7 @@ async function attackMain(p,attacker,target){ // target: null=プレイヤー, c
      render();await wait(520);continue;
    }
    setStep("S・トリガー！"+nameOf(o)+"は「"+sdef.name+"」をコストなしで使う");
-   fxBanner("S・トリガー！","「"+sdef.name+"」",CIV[sdef.civ].c,920);
-   fxFlash("#f5c542");se("trigger");render();await wait(760);
+   render();await fxTriggerShow(sdef,o);
    if(sdef.type==="creature"){
      if(sdef.evo&&!evoBases(o,sdef).length)
        log("進化元がいないため出せない。");
