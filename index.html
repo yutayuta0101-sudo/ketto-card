@@ -2089,6 +2089,13 @@ header{flex:none;height:40px}
  background:linear-gradient(180deg,rgba(150,35,45,.4),rgba(80,12,24,.5))}
 #mSurrenderCpu small{display:inline;margin-left:8px}
 
+/* CPU対戦のデッキ選択画面。タブ自体に今選んでいるデッキ名を出し、
+   対戦開始ボタンにも組み合わせを出すので、選んだ結果がその場で分かる */
+.decktabs .tabbtn{min-height:44px;font-size:13px}
+.decktabs .tabbtn small{font-size:11px;margin-top:1px}
+#deckStart{min-height:56px;font-size:17px}
+#deckStart small{font-size:11.5px}
+
 /* 先攻・後攻コイントス */
 #coinWrap{position:fixed;inset:0;z-index:70;display:none;place-items:center;
  background:radial-gradient(ellipse 82% 56% at 50% 42%,rgba(24,38,102,.58),rgba(3,5,18,.88) 76%);
@@ -10449,8 +10456,7 @@ function showDex(set,civ,page){
 }
 function slotCopyHTML(){
  const saved=SLOT_INDICES.filter(i=>savedDecks[i]);
- if(!saved.length)
-  return "<div class='sub' style='margin-top:8px'>自作デッキを保存すると、ここからデッキコードをコピーして友達に渡せます。</div>";
+ if(!saved.length)return "";
  return "<h3>保存スロットのコードをコピー</h3><div class='grid2' style='margin-top:0'>"+
   saved.map(i=>"<button class='act' data-slot-copy='"+i+"'>スロット"+(i+1)+
    "<small>"+esc(savedDecks[i].name)+"</small></button>").join("")+"</div>";
@@ -10472,6 +10478,21 @@ function deckChangeBlocked(){
  toast("CPU対戦中はデッキを変えられません。終了か降参のあとに変えてください");
  return true;
 }
+/* 選んだ組み合わせでCPU対戦を始める。タイトルの「CPU対戦」と
+   デッキ選択画面の「対戦開始」はここを通る（先攻・後攻は対戦ごとに決め直す） */
+function startCpuMatch(){
+ if(deckChangeBlocked())return;
+ ensureAudio();
+ hideTitle();
+ document.getElementById("listWrap").classList.remove("open");
+ document.getElementById("gameover").classList.remove("open");
+ closeDetail();
+ newGame();
+}
+/* CPU対戦のデッキ選択画面。タイトルの「CPU対戦」を押した時と、
+   メニューの「デッキ選択」から開く。デッキをタップしてもすぐには始まらず、
+   あなたとCPUの両方を選んでから「対戦開始」で始まる。
+   閉じればタイトル（または終了後の盤面）に戻り、対戦は始まらない */
 function showDecks(side,page){
  if(pvpInRoom()){showPvpDecks(0);return;}
  if(deckChangeBlocked())return;
@@ -10481,29 +10502,32 @@ function showDecks(side,page){
  const per=6,pages=Math.max(1,Math.ceil(keys.length/per));
  page=Math.min(page,pages-1);
  const btns=keys.slice(page*per,page*per+per).map(k=>
-   '<button class="act'+(current===k?" primary":"")+'" data-deck="'+k+'">'+
+   '<button class="act'+(current===k?" primary":"")+'" data-deck="'+k+'" aria-pressed="'+(current===k)+'">'+
    (current===k?"✓ ":"")+esc(DECKS[k].name)+"<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("");
- openList("<h2>デッキ選択</h2><div class='sub'>あなた："+esc(DECKS[deckMe].name)+" ／ CPU："+esc(DECKS[deckCpu].name)+
-  "。タブで切り替えて選ぶと、新しい対戦が始まります。</div>"+
-  "<div class='tabrow'>"+
-  '<button class="tabbtn'+(side==="me"?" on":"")+'" data-deck-side="me">あなたのデッキ</button>'+
-  '<button class="tabbtn'+(side==="cpu"?" on":"")+'" data-deck-side="cpu">CPUのデッキ</button></div>'+
+ openList("<h2>"+(titleOpen?"CPU対戦":"デッキ選択")+"</h2>"+
+  "<div class='sub'>あなたとCPUのデッキを選んで、「対戦開始」を押してください。</div>"+
+  "<div class='tabrow decktabs'>"+
+  '<button class="tabbtn'+(side==="me"?" on":"")+'" data-deck-side="me" aria-pressed="'+(side==="me")+'">あなたのデッキ<small>'+esc(DECKS[deckMe].name)+"</small></button>"+
+  '<button class="tabbtn'+(side==="cpu"?" on":"")+'" data-deck-side="cpu" aria-pressed="'+(side==="cpu")+'">CPUのデッキ<small>'+esc(DECKS[deckCpu].name)+"</small></button></div>"+
   "<div class='grid2'>"+btns+"</div>"+
   pagerHTML(page,pages,keys.length,"種")+
-  slotCopyHTML()+
-  "<div class='grid2' style='margin-top:8px'><button class='act' id='openBuilder'>デッキを自由構築する<small>DM-01〜DM-08から40枚を組んで保存</small></button>"+
+  "<div class='grid2'><button class='act primary span2' id='deckStart'>対戦開始<small>あなた："+
+   esc(DECKS[deckMe].name)+" ／ CPU："+esc(DECKS[deckCpu].name)+"</small></button>"+
+  "<button class='act' id='openBuilder'>デッキを自由構築する<small>40枚を組んで保存</small></button>"+
   "<button class='act' id='openCodeLoad'>コードを貼って読み込む<small>友達のデッキコードを復元</small></button>"+
-  "<button class='act span2' id='listClose'>閉じる</button></div>");
+  "<button class='act span2' id='listClose'>"+(titleOpen?"タイトルに戻る":"閉じる")+"</button></div>"+
+  slotCopyHTML());
+ document.getElementById("deckStart").onclick=startCpuMatch;
  document.getElementById("listClose").onclick=()=>document.getElementById("listWrap").classList.remove("open");
  document.getElementById("openBuilder").onclick=()=>openBuilder(0);
  document.getElementById("openCodeLoad").onclick=()=>openBuilder(0,"save");
  document.querySelectorAll("[data-slot-copy]").forEach(b=>b.onclick=()=>copySlotCode(+b.dataset.slotCopy));
- document.querySelectorAll("[data-deck-side]").forEach(b=>b.onclick=()=>showDecks(b.dataset.deckSide,0));
+ document.querySelectorAll("[data-deck-side]").forEach(b=>b.onclick=()=>showDecks(b.dataset.deckSide,page));
  bindPager(d=>showDecks(side,page+d));
  document.querySelectorAll("[data-deck]").forEach(b=>b.onclick=()=>{
    if(deckChangeBlocked())return; /* 対戦中はここへ来ないはずだが念のため */
    if(side==="me")deckMe=b.dataset.deck;else deckCpu=b.dataset.deck;
-   document.getElementById("listWrap").classList.remove("open");restart();
+   showDecks(side,page); /* 選ぶだけでは始めず、もう片方も選べるように画面に残る */
  });
 }
 
@@ -11132,7 +11156,7 @@ function guidePages(){
    row("直接攻撃で勝ち","相手のシールドが0枚の時にプレイヤーへの攻撃が通れば勝ちです。逆に自分のシールドも守りましょう。")},
   {title:"メニューと便利な操作",html:
    row("タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。種族は詳細と図鑑で確認できます。")+
-   row("メニュー","右上の☰から、友達と対人戦・遊び方ガイド・対戦記録・図鑑（DM-01〜DM-08・全600種）・デッキ選択・デッキ自由構築・テストモード・再戦・降参・CPUの強さ・効果音・BGM（ON/OFFと音量）が使えます。CPU対戦の途中はデッキ選択とデッキ自由構築ができず、デッキを変える時は対戦の終了か降参のあとに選び直します。")+
+   row("メニュー","タイトルの「CPU対戦」を押すとデッキ選択画面が出るので、あなたとCPUのデッキを選んでから「対戦開始」を押してください。右上の☰からは、対人戦・ガイド・対戦記録・図鑑・デッキ選択・自由構築・テストモード・再戦・降参・CPUの強さ・音の設定が使えます。CPU対戦の途中はデッキを変えられず、変える時は対戦の終了か降参のあとに選び直します。")+
    row("デッキ自由構築","40枚・同名4枚までで組んで、"+DECK_SLOT_COUNT+"個のスロットに保存できます。図鑑と構築では、名前・種族・効果の言葉で全600種を検索できます。")+
    row("保存について",storageOK
      ?"自作デッキはこの端末に保存され、画面を閉じても残ります。デッキコードを使えば別の端末へも持ち出せます。"
@@ -12730,11 +12754,7 @@ if(!guideSeen){
 }
 document.getElementById("tCpu").onclick=()=>{
  ensureAudio();
- hideTitle();
- document.getElementById("listWrap").classList.remove("open");
- document.getElementById("gameover").classList.remove("open");
- closeDetail();
- newGame(); /* 先攻・後攻は対戦ごとに決め直す */
+ showDecks("me",0); /* すぐには始めず、デッキ選択画面を出す */
 };
 document.getElementById("tPvp").onclick=()=>showPvpEntry();
 document.getElementById("tBuilder").onclick=()=>openBuilder(0);
