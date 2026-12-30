@@ -2168,6 +2168,39 @@ header{flex:none;height:40px}
  .coinbox,.coinresult.show{animation:none}
  .coinresult.show{opacity:1}
 }
+
+/* ================================================================
+   盤面中央の文字のごちゃつき解消
+   - 大バナー: 左50%起点で幅が半分に制限され「あなたのター／ン」
+     と折り返していた。内容幅で出し、背景を濃くして後ろの
+     ステップ表示が透けて重なって見えないようにする。
+   - キーワード札: 長い札が左へ伸びてコスト・隣のモンスターと
+     重なっていた。短い表記（JS側）＋幅上限で自分の枠に収める。
+     タップ中はカードが横向きになるので文字札は出さない（JS側）。
+   - 墓地: 絵がある時は名前を重ねない（JS側）。絵なしの時も
+     名前が山札の枠からはみ出さないよう枠内に収める。
+   - 手札詳細の操作ボタン: カードによらず同じ位置・同じ大きさ。
+     「マナを選んで使う」は使えない時も無効ボタンとして常に出し
+     （JS側）、ボタン高を固定して、マナチャージするの位置が
+     カードの効果文の長さや使える／使えないで動かないようにする。
+     操作列はシート下部に貼り付くので、詳細が長くてスクロール
+     してもボタンは同じ場所にある。
+   ================================================================ */
+#fxBanner{width:max-content;max-width:min(92vw,440px);font-size:22px;
+ padding:6px 16px 7px;background:rgba(7,10,32,.95);text-wrap:balance}
+#fxBanner .sub{text-wrap:balance}
+.token .flags{max-width:calc(var(--bw)*.68);text-align:center;line-height:1.35;
+ font-size:clamp(8.5px,calc(var(--bw)*.115),11px);padding:1px 5px}
+.gravepile .gname{max-height:64%;overflow:hidden}
+#detailWrap.handdetail{align-items:flex-end}
+#detailSheet .actrow.handact{position:sticky;bottom:0;z-index:3;
+ margin:12px -12px -10px;padding:8px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ background:linear-gradient(180deg,rgba(20,27,66,.92),#141b42 26%);
+ border-top:1px solid var(--goldline)}
+#detailSheet .actrow.handact .act{height:58px;min-height:58px;overflow:hidden;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#detailSheet .actrow.handact .act small{display:-webkit-box;-webkit-line-clamp:2;
+ -webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 </style>
 </head>
 <body>
@@ -8237,9 +8270,8 @@ async function startTurn(p){
  if(S.mustAttackNext===p)
    log("ファントム・ベール：このターン、攻撃できるクリーチャーはすべて攻撃しなければならない。");
  log("―― "+nameOf(p)+"のターン（"+S.turn+"ターン目）――");
- setStep(nameOf(p)+"のターン（"+S.turn+"ターン目）"
-   +(drew?"：1枚ドロー（手札"+S[p].hand.length+"枚）":"：先攻1ターン目はドローなし")
-   +"・全アンタップ");
+ setStep(nameOf(p)+"のターン"
+   +(drew?"：1枚ドロー（手札"+S[p].hand.length+"枚）":"：ドローなし"));
  render();
  fxBanner(p===myKey?"あなたのターン":nameOf(p)+"のターン",S.turn+"ターン目",p===myKey?"#37d67a":"#ff8a5d",800);
  se("turn");
@@ -9127,12 +9159,16 @@ async function cpuTurn(){
 }
 
 /* ---------- プレイヤー操作 ---------- */
-function openDetail(html){
+function openDetail(html,anchorBottom){
  if(promptOpen)return; /* 選択待ち中は詳細を開かない（タップは選択として働く） */
  const s=document.getElementById("detailSheet");
  s.innerHTML='<button class="dx" id="dX" aria-label="詳細を閉じる">✕</button>'+html;
  s.scrollTop=0;
- document.getElementById("detailWrap").classList.add("open");
+ /* 手札詳細は下端に寄せ、マナチャージする等の操作ボタンの位置を
+    カードの効果文の長さによらず同じ場所に保つ */
+ const w=document.getElementById("detailWrap");
+ w.classList.toggle("handdetail",!!anchorBottom);
+ w.classList.add("open");
  document.getElementById("dX").onclick=closeDetail;
 }
 function closeDetail(){document.getElementById("detailWrap").classList.remove("open");}
@@ -9592,17 +9628,17 @@ function handCardTap(cardInst){
    ["マナ","アンタップ中 "+untapped+" / "+S[myKey].mana.length+"（必要コスト"+costLabel(myKey,def)+"・"+CIV[def.civ].n+"文明）"],
    ["チャージ",S.charged?"このターンはチャージ済み":S.mainActed?"メイン行動の後はチャージできません":"まだチャージできます（メイン行動の前・1ターン1枚）"],
  ]);
- openDetail(detailHead(def," / あなたの手札",{stateHTML:state})+'<div class="actrow">'+
+ openDetail(detailHead(def," / あなたの手札",{stateHTML:state})+'<div class="actrow handact">'+
   '<button class="act primary" id="dPlay" '+((myTurn&&payable&&evoOK&&sacOK&&spellOK&&afterSpellOK)?"":"disabled")+">"+
    (def.type==="creature"?"召喚する":"呪文を唱える")+"（コスト"+effCost(myKey,def)+"）"+
    (reason?"<small>"+reason+"</small>":"<small>マナは自動で支払います（手札の長押しでも即使用）</small>")+"</button>"+
-  ((myTurn&&payable&&evoOK&&sacOK&&spellOK&&afterSpellOK)
-   ?'<button class="act" id="dPlayChoose">マナを選んで使う<small>支払うマナを自分で選ぶ</small></button>':"")+
+  '<button class="act" id="dPlayChoose" '+((myTurn&&payable&&evoOK&&sacOK&&spellOK&&afterSpellOK)?"":"disabled")+'>マナを選んで使う<small>'+
+   ((myTurn&&payable&&evoOK&&sacOK&&spellOK&&afterSpellOK)?"支払うマナを自分で選ぶ":"使える時に選べます")+"</small></button>"+
   '<button class="act" id="dCharge" '+((myTurn&&canCharge(myKey))?"":"disabled")+">マナチャージする"+
-   (S.charged?"<small>このターンはチャージ済み</small>":
-    S.mainActed&&myTurn?"<small>メイン行動の後はチャージできません</small>":
-    myTurn?"<small>マナゾーンに置く（メイン行動の前・1ターン1枚）</small>":"<small>"+reason+"</small>")+"</button>"+
-  '<button class="act" id="dClose">閉じる</button></div>');
+   (S.charged?"<small>このターンは済み</small>":
+    S.mainActed&&myTurn?"<small>メイン行動後は不可</small>":
+    myTurn?"<small>マナに置く（1ターン1枚）</small>":"<small>"+reason+"</small>")+"</button>"+
+  '<button class="act" id="dClose">閉じる</button></div>',true);
  bindClose();
  const charge=document.getElementById("dCharge");
  if(charge)charge.onclick=()=>{
@@ -9984,14 +10020,14 @@ function handTag(d){
 function flagsOf(p,c){
  const kw=effKw(p,c),f=[];
  if(kw.blocker||kw.dragonBlocker||kw.blockerCivs)
-   f.push(kw.dragonBlocker&&!kw.blocker?"ドラゴン守り":"ブロッカー");
- if(kw.tBreaker)f.push("T・ブレイカー");
- else if(kw.wBreaker)f.push("W・ブレイカー");
- else if(kw.crewBreaker)f.push("クルー・ブレイカー");
+   f.push(kw.dragonBlocker&&!kw.blocker?"竜守り":"守り");
+ if(kw.tBreaker)f.push("T破");
+ else if(kw.wBreaker)f.push("W破");
+ else if(kw.crewBreaker)f.push("クルー破");
  if(kw.slayer||kw.slayerCivs)f.push("スレイヤー");
  if(kw.survivor)f.push("サバイバー");
  if(kw.saver)f.push("セイバー");
- if(kw.speedAttacker)f.push("スピードアタッカー");
+ if(kw.speedAttacker)f.push("速攻");
  if(kw.unblockable||kw.unblockableByPower||kw.unblockableByCiv||
     kw.unblockableByPowerAtLeast||kw.unblockableIfOthers)f.push("すり抜け");
  if(kw.cantAttack)f.push("攻撃不可");
@@ -10004,7 +10040,7 @@ function flagsOf(p,c){
  if(kw.attackUntapped||kw.attackUntappedCiv||kw.attackUntappedCivs)
    f.push("アンタップ攻");
  if(kw.powerAttacker)f.push("攻+"+kw.powerAttacker);
- return f.slice(0,3).join("・");
+ return f.slice(0,2).join("・"); /* 盤面は2つまで。全文はタップ詳細で */
 }
 function tokenHTML(p,c){
  const def=byId(c.defId);
@@ -10013,7 +10049,7 @@ function tokenHTML(p,c){
  const pwCls=pwStr.length>=6?"bpw xlong":pwStr.length>=5?"bpw long":"bpw";
  return '<button class="token'+(c.tapped?" tapped":"")+(c.sick?" sick":"")+(c.stack.length?" stacked":"")+
   (pwStr.length>=5?" pwlong":"")+fxClass(c.uid)+
-  '" data-owner="'+p+'" data-uid="'+c.uid+'" aria-label="'+esc(def.name)+'（'+esc(def.race||"")+'・パワー'+pwStr+'）タップで攻撃先選択、長押しで詳細"'+fxStyle(c.uid)+'>'+
+  '" data-owner="'+p+'" data-uid="'+c.uid+'" aria-label="'+esc(def.name)+'（'+esc(def.race||"")+'・パワー'+pwStr+(c.tapped?"・タップ中":"")+(c.sick?"・召喚酔い":"")+'）タップで攻撃先選択、長押しで詳細"'+fxStyle(c.uid)+'>'+
   '<span class="tilt"><span class="lay">'+
   '<span class="bcard civ-'+def.civ+'"></span>'+
   "</span>"+
@@ -10025,7 +10061,6 @@ function tokenHTML(p,c){
   '<span class="cost">'+def.cost+"</span>"+
   (flagsOf(p,c)?'<span class="flags">'+flagsOf(p,c)+"</span>":"")+
   (c.stack.length?'<span class="stackbadge">進化元×'+c.stack.length+"</span>":"")+
-  (c.tapped?'<span class="tapbadge">タップ中</span>':"")+
   "</span></button>";
 }
 function manaHTML(p){
@@ -10035,7 +10070,7 @@ function manaHTML(p){
    return '<button class="mana civ-'+d.civ+(m.tapped?" tapped":"")+fxClass(m.uid)+
     '" data-mana="'+m.uid+'" data-mana-owner="'+p+'" title="'+esc(d.name)+'" aria-label="'+esc(d.name)+'の詳細"'+fxStyle(m.uid)+'>'+
     '<span class="mcost">'+d.cost+'</span>'+civMarkHTML(d,"mana")+
-    '<span class="mciv">'+(m.tapped?"使用済":CIV[d.civ].n)+"</span></button>";
+    '<span class="mciv">'+CIV[d.civ].n+(m.tapped?"済":"")+"</span></button>";
  }).join("");
 }
 function pileHTML(p,pre){
@@ -10054,8 +10089,11 @@ function pileHTML(p,pre){
    '<span class="shieldcount">'+S[p].shields.length+"</span></button></span>"+
    (topDef
      ? '<button class="pile gravepile civ-'+topDef.civ+'" data-grave="'+p+'" title="'+esc(topDef.name)+'" aria-label="'+nameOf(p)+'の墓地の詳細">'+
-       civMarkHTML(topDef,"grave")+'<span class="gname" style="font-size:'+
-       ([...topDef.name].length>=13?"6":[...topDef.name].length>=10?"6.5":"7.5")+'px">'+esc(topDef.name)+"</span>"+
+       civMarkHTML(topDef,"grave")+
+       ((topDef.noart||!ART_SRC[topDef.id])
+        ?'<span class="gname" style="font-size:'+
+         ([...topDef.name].length>=13?"6":[...topDef.name].length>=10?"6.5":"7.5")+'px">'+esc(topDef.name)+"</span>"
+        :"")+
        '<span class="countbadge">'+S[p].grave.length+"</span></button>"
      : '<button class="pile gravepile empty" data-grave="'+p+'" aria-label="'+nameOf(p)+'の墓地の詳細">墓地</button>')+
    '<button class="gauge" id="'+pre+'Gauge" data-gauge="'+p+'" aria-label="'+nameOf(p)+'のマナ一覧"><span>0/0</span></button>';
