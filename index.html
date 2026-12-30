@@ -10961,7 +10961,7 @@ function guidePages(){
    row("部屋を作る・入る","☰メニューの「友達と対人戦」から部屋を作ると4桁のコードが出ます。友達はそのコードを入れて入ります。2人そろったら、各自デッキを選んで「準備OK」を押すと対戦が始まります。")+
    row("デッキは各自のもの","保存デッキ・自由構築したデッキ・既定デッキから選べます。先攻・後攻はコイントスで決まります。")+
    row("見えない情報","相手の手札とシールドの中身は見えません。相手の番は操作できず、相手の行動は中央バーとログで追えます。ブロック宣言やS・トリガー、効果の対象選択は、決める側にだけ選択画面が出ます。")+
-   row("再戦・降参・切断","勝敗画面の「もう一度対戦」を両者が押すと、同じ部屋で再戦できます。デッキを変えたい時は「部屋ロビーへ」から選び直せます。降参は☰メニューの確認画面からで、相手の接続が切れた時は15秒待ってから切断勝ちになります。")+
+   row("再戦・降参・切断","勝敗画面の「もう一度対戦」を両者が押すと、同じ部屋で再戦できます。デッキを変えたい時は「部屋ロビーへ」から選び直せます。降参は☰メニューの確認画面からで、相手の接続が切れた時は60秒待ってから切断勝ちになります。切れた側が60秒以内に戻れば、届かなかった操作は自動で再送されてそのまま続けられます。")+
    row("記録は別々","対人戦の勝敗はCPU対戦の記録と分けて残ります。☰メニューの「対戦記録」の「対人戦履歴」で見られます。")},
   {title:"対戦記録と友達への共有",html:
    row("対戦記録","対戦が終わると、勝敗・使ったデッキ・CPUの強さ・ターン数が自動で残ります。☰メニューの「対戦記録」で通算勝率・連勝・デッキ別成績が見られます（テストモード使用時は残りません）。")+
@@ -11025,22 +11025,45 @@ function closeGuide(){
    送り合い、乱数は対戦ごとの種でそろえる。これで既存の全効果が
    そのまま対人戦でも動く。相手の手札・シールドの中身は画面にも
    ログにも出さない（選択画面は決める側にだけ出す）。
+
+   安定化（proto 2）:
+   - 重要なメッセージは ack が返るまで再送し、受信側は mid で重複を
+     捨てる。相手が一時的に切れている間に送った行動・選択・開始も
+     戻ってきた時に届く。旧版（ack を返さない相手）には再送しない
+     （二重適用を避けるため。proto を名乗る相手にだけ再送する）。
+   - 行動（intent）は通し番号順にだけ適用する。再送で順番が
+     入れ替わっても、欠けた番号が届くまで後続は待つ。
+   - メッセージには matchId を付け、前対戦の遅延・再送が次の対戦に
+     混ざらないようにする。部屋の相手は最初に結び付いた1人に固定し、
+     第三者が同じコードで入っても行動・選択・降参は受け付けない。
+   - 再接続時は hello で互いの進行（適用済み行動番号と盤面ハッシュ）
+     を比べ、遅れている側だけがホストのスナップショットで回復する。
+   - 相手の切断は60秒待つ（アプリ切替・画面ロック・電波の瞬断で
+     即負けにしない）。画面に戻った時は接続を即点検して再接続する。
    ================================================================ */
 const PVP_SUPABASE_URL="https://eeonqwmjaalzmmxcoszu.supabase.co";
 const PVP_SUPABASE_KEY="sb_publishable_AX4ZZN30CRxcKpS1oUzHJg_IaJKJR3w"; /* 公開前提のキー */
+const PVP_PROTO=2;
+const PVP_DISCONNECT_GRACE_MS=60000;
 const PVP={
  active:false,phase:"off",code:"",isHost:false,
  myId:"p"+Math.random().toString(36).slice(2,10),
- oppId:null,oppPresent:false,presence:{},
- ws:null,joined:false,refSeq:0,connGen:0,heartbeat:null,watchdog:null,
+ oppId:null,oppProto:0,oppPresent:false,presence:{},
+ ws:null,joined:false,everJoined:false,refSeq:0,connGen:0,heartbeat:null,watchdog:null,
  lastRxAt:0,intentionalClose:false,reconnectTimer:null,reconnectAttempt:0,
- unsent:[],connecting:false,
+ connecting:false,joining:false,roomFull:false,
+ pending:new Map(),seenMids:new Set(),seenMidOrder:[],midSeq:0,
+ resendTimer:null,lastPendingWarnAt:0,lastHelloAt:0,
  deckKey:"light",myReady:false,oppReady:false,
- myDeckIds:null,myDeckName:"",oppDeckIds:null,oppDeckName:"",
+ myDeckIds:null,myDeckName:"",oppDeckIds:null,oppDeckName:"",oppDeckSig:"",
  wins:{me:0,cpu:0},matchId:0,lastDecks:null,
  choiceSeq:0,choiceBuf:new Map(),choiceWaiters:new Map(),promptReject:null,
  intentSeq:0,intentQueue:[],processing:false,expectedHash:new Map(),
- oppGoneTimer:null,needSnapshot:false,deferredSnapshot:null,snapshotWanted:false,
+ queueGen:0,nextIntentN:1,appliedIntentN:0,intentBuf:new Map(),
+ initialTurnPending:false,
+ oppGoneTimer:null,oppGoneDeadline:0,needSnapshot:false,deferredSnapshot:null,
+ snapshotWanted:false,snapshotTimer:null,snapshotRejects:0,lastDesyncAt:0,
+ lobbyTimer:null,
  rematchWish:false,oppRematchWish:false,abortGen:0,entryError:""
 };
 function pvpInRoom(){return PVP.active;}
@@ -11055,16 +11078,100 @@ function pvpWsSend(obj){
  }
  return false;
 }
-function pvpSend(msg,important){
- const o={};for(const k in msg)o[k]=msg[k];o.from=PVP.myId;
- const ok=PVP.joined&&pvpWsSend({topic:pvpTopic(),event:"broadcast",
+function pvpBroadcast(o){
+ return PVP.joined&&pvpWsSend({topic:pvpTopic(),event:"broadcast",
   payload:{type:"broadcast",event:"pvp",payload:o},ref:String(++PVP.refSeq)});
- if(!ok&&important&&PVP.unsent.length<200)PVP.unsent.push(msg);
+}
+/* 重要なメッセージは ack が返るまで pending に残して再送する。
+   ただし旧版の相手は ack を返さず重複排除もしないので、proto 2 を
+   名乗った相手にだけ「送れた後の再送」をする。まだ一度も送れて
+   いないもの（自分の切断中など）は相手の版によらず送り直す。 */
+function pvpSend(msg,important){
+ const o={};for(const k in msg)o[k]=msg[k];
+ o.from=PVP.myId;o.proto=PVP_PROTO;
+ if(o.matchId===undefined)o.matchId=PVP.matchId;
+ if(important&&!o.mid)o.mid=PVP.myId+":"+(++PVP.midSeq);
+ const ok=pvpBroadcast(o);
+ if(important){
+  const now=Date.now();
+  const prev=PVP.pending.get(o.mid);
+  if(prev){prev.lastSentAt=now;if(ok)prev.sentOnce=true;}
+  else{
+   PVP.pending.set(o.mid,{msg:o,createdAt:now,lastSentAt:now,sentOnce:ok});
+   while(PVP.pending.size>200)PVP.pending.delete(PVP.pending.keys().next().value);
+  }
+  pvpEnsureResendTimer();
+ }
  return ok;
 }
-function pvpFlushUnsent(){
- const q=PVP.unsent.splice(0);
- q.forEach(m=>pvpSend(m,true));
+function pvpFlushPending(){
+ if(!PVP.joined)return;
+ const now=Date.now();
+ PVP.pending.forEach(p=>{
+  if(p.sentOnce&&PVP.oppProto<2)return; /* 旧版相手へ二重に送らない */
+  if(pvpBroadcast(p.msg))p.sentOnce=true;
+  p.lastSentAt=now;
+ });
+}
+function pvpEnsureResendTimer(){
+ if(PVP.resendTimer||!PVP.pending.size)return;
+ PVP.resendTimer=setInterval(()=>{
+  if(!PVP.active||!PVP.pending.size){
+   clearInterval(PVP.resendTimer);PVP.resendTimer=null;return;
+  }
+  if(!PVP.joined)return;
+  const now=Date.now();
+  let oldest=Infinity;
+  PVP.pending.forEach(p=>{
+   oldest=Math.min(oldest,p.createdAt);
+   if(now-p.lastSentAt<2500)return;
+   if(p.sentOnce&&PVP.oppProto<2)return;
+   if(pvpBroadcast(p.msg))p.sentOnce=true;
+   p.lastSentAt=now;
+  });
+  if(PVP.oppPresent&&now-oldest>12000&&now-PVP.lastPendingWarnAt>30000){
+   PVP.lastPendingWarnAt=now;
+   toast("相手に届いていない操作があります。再送しています…");
+  }
+ },1000);
+}
+function pvpClearPendingKinds(kinds){
+ PVP.pending.forEach((p,mid)=>{
+  if(kinds.includes(p.msg.kind))PVP.pending.delete(mid);
+ });
+}
+function pvpIdleForSync(){
+ return pvpInMatch()&&S&&!PVP.processing&&!PVP.intentQueue.length&&
+  !promptOpen&&!coinOpen&&!PVP.initialTurnPending;
+}
+function pvpHelloMsg(rejoined){
+ const idle=pvpIdleForSync();
+ return {kind:"hello",role:PVP.isHost?"host":"guest",rejoined:!!rejoined,
+  phase:PVP.phase,appliedIntentN:PVP.appliedIntentN,choiceSeq:PVP.choiceSeq,
+  idle:idle,hash:idle?pvpStateHash():null};
+}
+function pvpSendHello(rejoined){
+ const now=Date.now();
+ if(!rejoined&&now-PVP.lastHelloAt<5000)return;
+ PVP.lastHelloAt=now;
+ pvpSend(pvpHelloMsg(rejoined),true);
+}
+/* hello で相手の進行と比べ、遅れ・ずれがある時だけ回復する。
+   ホストの盤面が正で、ゲストはスナップショットで合わせる。 */
+function pvpCheckPeerSync(msg){
+ if(PVP.phase!=="match"||!S||msg.phase!=="match")return;
+ if(msg.matchId!==undefined&&msg.matchId!==PVP.matchId)return;
+ const peerApplied=typeof msg.appliedIntentN==="number"?msg.appliedIntentN:null;
+ if(peerApplied===null)return; /* 旧版の hello は進行を持たない */
+ const hashDiff=peerApplied===PVP.appliedIntentN&&msg.idle&&msg.hash&&
+  pvpIdleForSync()&&msg.hash!==pvpStateHash();
+ if(PVP.isHost){
+  if(peerApplied<PVP.appliedIntentN||hashDiff)pvpSendSnapshot();
+ }else if(peerApplied>PVP.appliedIntentN||hashDiff){
+  PVP.needSnapshot=true;
+  pvpSend({kind:"snapshotReq"},true);
+  pvpEnsureSnapshotTimer();
+ }
 }
 function pvpTrack(){
  pvpWsSend({topic:pvpTopic(),event:"presence",
@@ -11125,10 +11232,14 @@ function pvpConnect(){
    if(!m||m.topic!==pvpTopic())return;
    if(m.event==="phx_reply"&&m.ref===joinRef){
     if(m.payload&&m.payload.status==="ok"){
+     /* この部屋で一度つながった後の再joinなら、再接続として
+        hello の交換と未達メッセージの再送を行う */
+     const rejoined=PVP.everJoined;
+     PVP.everJoined=true;
      PVP.joined=true;PVP.reconnectAttempt=0;
-     pvpTrack();pvpFlushUnsent();
+     pvpTrack();pvpFlushPending();
      if(!settled){settled=true;clearTimeout(timer);resolve();}
-     else pvpOnRejoined();
+     if(rejoined)pvpOnRejoined();
     }else if(!settled){settled=true;clearTimeout(timer);reject(new Error("join failed"));}
     return;
    }
@@ -11159,8 +11270,8 @@ function pvpForceDrop(){
 }
 function pvpScheduleReconnect(){
  if(!PVP.active||PVP.intentionalClose||PVP.reconnectTimer)return;
- const delay=Math.min(8000,1000*Math.pow(2,PVP.reconnectAttempt++));
- toast("接続が切れました。再接続しています…");
+ const delay=Math.min(5000,500*Math.pow(2,PVP.reconnectAttempt++));
+ if(PVP.reconnectAttempt<=1)toast("接続が切れました。再接続しています…");
  PVP.reconnectTimer=setTimeout(async()=>{
   PVP.reconnectTimer=null;
   if(!PVP.active||PVP.intentionalClose)return;
@@ -11169,14 +11280,37 @@ function pvpScheduleReconnect(){
  },delay);
 }
 function pvpOnRejoined(){
- pvpSend({kind:"hello",role:PVP.isHost?"host":"guest",rejoined:true});
+ /* hello の交換で互いの進行を比べ、遅れている側だけ回復する。
+    未達の行動・選択は pending の再送で届く。 */
+ pvpSendHello(true);
  if(PVP.isHost)pvpSendLobby();
- else if(pvpInMatch()&&S&&!S.over){
-  PVP.needSnapshot=true;
-  pvpSend({kind:"snapshotReq"},true);
- }
+ pvpFlushPending();
  toast("再接続しました");
 }
+/* アプリ切替・画面ロックから戻った直後は、タイマーが止まっていた
+   間に接続が死んでいることがある。戻った瞬間に点検し、死んでいれば
+   バックオフを待たずに再接続し、生きていれば hello で同期を確認する。 */
+function pvpCheckConnectionOnReturn(){
+ if(!PVP.active||PVP.intentionalClose||PVP.connecting)return;
+ if(!PVP.ws||PVP.ws.readyState>=2){
+  if(PVP.reconnectTimer){clearTimeout(PVP.reconnectTimer);PVP.reconnectTimer=null;}
+  PVP.reconnectAttempt=0;
+  pvpScheduleReconnect();
+  return;
+ }
+ if(PVP.ws.readyState===1&&PVP.joined){
+  if(Date.now()-PVP.lastRxAt>30000){pvpForceDrop();return;}
+  pvpWsSend({topic:"phoenix",event:"heartbeat",payload:{},
+   ref:String(++PVP.refSeq)});
+  pvpFlushPending();
+  pvpSendHello(false);
+ }
+}
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden)pvpCheckConnectionOnReturn();
+});
+window.addEventListener("pageshow",()=>pvpCheckConnectionOnReturn());
+window.addEventListener("online",()=>pvpCheckConnectionOnReturn());
 /* ---- presence（相手の入室・切断） ---- */
 function pvpPresenceList(){
  const out=[];
@@ -11204,19 +11338,39 @@ function pvpPresenceDiff(diff){
  });
  pvpRefreshPresence();
 }
+function pvpClearOppGone(){
+ if(PVP.oppGoneTimer){clearInterval(PVP.oppGoneTimer);PVP.oppGoneTimer=null;}
+ PVP.oppGoneDeadline=0;
+}
 function pvpRefreshPresence(){
  if(!PVP.active)return;
- const others=pvpPresenceList().filter(x=>x.id!==PVP.myId);
- const opp=others.find(x=>x.role===(PVP.isHost?"guest":"host"))||others[0]||null;
+ /* 相手は反対の役割の1人だけ。同役割の第三者（コード衝突や
+    乱入）は相手として扱わない。一度結び付いた相手がいる間は
+    その人の presence だけを見る。 */
+ const wantRole=PVP.isHost?"guest":"host";
+ const cands=pvpPresenceList().filter(x=>x.id!==PVP.myId&&x.role===wantRole);
+ let opp=null;
+ if(PVP.oppId)opp=cands.find(x=>x.id===PVP.oppId)||null;
+ if(!opp&&cands.length){
+  /* ロビーで結び付いた相手がいなくなっていたら、次の相手に
+     結び直してよい。対戦中は結び直さない（乱入防止）。 */
+  if(!PVP.oppId||PVP.phase==="lobby"){
+   opp=cands[0];
+   if(PVP.oppId&&PVP.oppId!==opp.id){
+    PVP.oppReady=false;PVP.oppDeckName="";PVP.oppDeckIds=null;PVP.oppProto=0;
+   }
+   PVP.oppId=opp.id;
+  }
+ }
  const wasPresent=PVP.oppPresent;
  PVP.oppPresent=!!opp;
- if(opp)PVP.oppId=opp.id;
  if(PVP.oppPresent&&!wasPresent){
-  if(PVP.oppGoneTimer){clearTimeout(PVP.oppGoneTimer);PVP.oppGoneTimer=null;}
+  pvpClearOppGone();
+  pvpFlushPending(); /* 相手が戻ったので未達をすぐ再送する */
   if(PVP.phase==="lobby"){
    toast("相手が部屋に入りました");
    if(PVP.isHost)pvpSendLobby();
-   else pvpSend({kind:"hello",role:"guest"});
+   else pvpSendHello(false);
    pvpRefreshLobbyUI();
   }else if(pvpInMatch()&&S&&!S.over){
    toast("相手が再接続しました");
@@ -11234,16 +11388,23 @@ function pvpOnOpponentGone(){
   pvpRefreshLobbyUI();
   return;
  }
- if(pvpInMatch()&&S&&!S.over){
-  toast("相手の接続が切れました。15秒待っています…");
-  setStep("相手の接続が切れた。再接続を待っています（15秒）");
-  if(PVP.oppGoneTimer)clearTimeout(PVP.oppGoneTimer);
-  PVP.oppGoneTimer=setTimeout(()=>{
-   PVP.oppGoneTimer=null;
-   if(PVP.oppPresent||!pvpInMatch()||!S||S.over)return;
-   pvpAbortPrompts();
-   endGame(myKey,"相手が切断したため勝利");
-  },15000);
+ if(pvpInMatch()&&S&&!S.over&&!PVP.oppGoneTimer){
+  const sec=Math.round(PVP_DISCONNECT_GRACE_MS/1000);
+  toast("相手の接続が切れました。"+sec+"秒待っています…");
+  PVP.oppGoneDeadline=Date.now()+PVP_DISCONNECT_GRACE_MS;
+  const tick=()=>{
+   if(PVP.oppPresent||!pvpInMatch()||!S||S.over){pvpClearOppGone();return;}
+   const remain=Math.ceil((PVP.oppGoneDeadline-Date.now())/1000);
+   if(remain<=0){
+    pvpClearOppGone();
+    pvpAbortPrompts();
+    endGame(myKey,"相手が切断したため勝利");
+    return;
+   }
+   setStep("相手の接続が切れた。再接続を待っています（あと"+remain+"秒）");
+  };
+  tick();
+  PVP.oppGoneTimer=setInterval(tick,1000);
  }
 }
 /* ---- 部屋の作成・参加・退出 ---- */
@@ -11254,28 +11415,56 @@ function pvpFreezeCpuGame(){
  if(S){S.over=true;S.busy=true;}
  document.getElementById("gameover").classList.remove("open");
 }
+/* 部屋に入る前の初期化。前の部屋・対戦の未達メッセージや
+   処理中キューが新しい部屋に混ざらないようにする。 */
+function pvpResetRoomState(){
+ PVP.oppId=null;PVP.oppProto=0;PVP.oppPresent=false;PVP.presence={};
+ PVP.everJoined=false;PVP.roomFull=false;
+ PVP.pending.clear();PVP.seenMids.clear();PVP.seenMidOrder=[];
+ PVP.matchId=0;PVP.wins={me:0,cpu:0};PVP.lastDecks=null;
+ PVP.myReady=false;PVP.oppReady=false;
+ PVP.myDeckIds=null;PVP.oppDeckIds=null;PVP.oppDeckName="";PVP.oppDeckSig="";
+ PVP.choiceSeq=0;PVP.choiceBuf.clear();PVP.expectedHash.clear();
+ PVP.intentSeq=0;PVP.nextIntentN=1;PVP.appliedIntentN=0;
+ PVP.intentQueue=[];PVP.intentBuf.clear();
+ PVP.queueGen++;PVP.processing=false;PVP.initialTurnPending=false;
+ PVP.needSnapshot=false;PVP.deferredSnapshot=null;PVP.snapshotWanted=false;
+ PVP.snapshotRejects=0;PVP.rematchWish=false;PVP.oppRematchWish=false;
+ pvpClearOppGone();
+ pvpAbortPrompts();
+}
+function pvpEnsureLobbyTimer(){
+ if(PVP.lobbyTimer)return;
+ /* ロビー状態は定期送信で自己回復させる（lobby の取りこぼし対策） */
+ PVP.lobbyTimer=setInterval(()=>{
+  if(!PVP.active){clearInterval(PVP.lobbyTimer);PVP.lobbyTimer=null;return;}
+  if(PVP.phase==="lobby"&&PVP.isHost&&PVP.oppPresent&&PVP.joined)pvpSendLobby();
+ },4000);
+}
 async function pvpCreateRoom(){
  if(PVP.connecting)return;
  PVP.connecting=true;PVP.entryError="";
  try{
+  pvpResetRoomState();
   for(let attempt=0;attempt<6;attempt++){
    PVP.code=String(Math.floor(1000+Math.random()*9000));
    PVP.isHost=true;PVP.active=true;PVP.phase="lobby";
    PVP.intentionalClose=false;PVP.presence={};PVP.oppPresent=false;
+   PVP.oppId=null;PVP.oppProto=0;PVP.everJoined=false;PVP.pending.clear();
    await pvpConnect();
-   await new Promise(r=>setTimeout(r,700));
+   await new Promise(r=>setTimeout(r,1000));
    const clash=pvpPresenceList().some(x=>x.id!==PVP.myId&&x.role==="host");
    if(!clash)break;
    pvpCloseSocket();
    if(attempt===5)throw new Error("code clash");
   }
   myKey="me";
-  PVP.wins={me:0,cpu:0};PVP.myReady=false;PVP.oppReady=false;
-  PVP.deckKey=deckMe;PVP.myDeckName=DECKS[deckMe].name;PVP.oppDeckName="";
+  PVP.deckKey=deckMe;PVP.myDeckName=DECKS[deckMe].name;
   pvpFreezeCpuGame();
+  pvpEnsureLobbyTimer();
   showPvpLobby();
  }catch(e){
-  PVP.active=false;PVP.phase="off";pvpCloseSocket();
+  PVP.active=false;PVP.phase="off";PVP.intentionalClose=true;pvpCloseSocket();
   PVP.entryError="部屋を作れませんでした。通信環境を確認して、もう一度試してください。";
   showPvpEntry();
  }
@@ -11287,54 +11476,69 @@ async function pvpJoinRoom(code){
   PVP.entryError="部屋コードは4桁の数字です。友達に教えてもらったコードを入れてください。";
   showPvpEntry();return;
  }
- PVP.connecting=true;PVP.entryError="";
+ PVP.connecting=true;PVP.joining=true;PVP.entryError="";
+ pvpResetRoomState();
  PVP.code=code;PVP.isHost=false;PVP.active=true;PVP.phase="lobby";
- PVP.intentionalClose=false;PVP.presence={};PVP.oppPresent=false;
+ PVP.intentionalClose=false;
  try{
   await pvpConnect();
-  const deadline=Date.now()+4500;
+  /* presence の反映が遅い回線でも拾えるよう少し長めに待つ。
+     先客ゲストがいる部屋は満員として弾く（同時参加の競合は
+     ホスト側の結び付け＋roomFull でも弾く）。 */
+  const deadline=Date.now()+8000;
   let hostFound=false,guestClash=false;
   while(Date.now()<deadline){
+   if(PVP.roomFull)throw new Error("full");
    const list=pvpPresenceList().filter(x=>x.id!==PVP.myId);
    hostFound=list.some(x=>x.role==="host");
    guestClash=list.some(x=>x.role==="guest");
    if(hostFound)break;
    await new Promise(r=>setTimeout(r,250));
   }
+  if(PVP.roomFull||guestClash)throw new Error("full");
   if(!hostFound)throw new Error("no host");
-  if(guestClash)throw new Error("full");
   myKey="cpu";
-  PVP.wins={me:0,cpu:0};PVP.myReady=false;PVP.oppReady=false;
-  PVP.deckKey=deckMe;PVP.myDeckName=DECKS[deckMe].name;PVP.oppDeckName="";
+  PVP.deckKey=deckMe;PVP.myDeckName=DECKS[deckMe].name;
   pvpFreezeCpuGame();
-  pvpSend({kind:"hello",role:"guest"});
+  pvpEnsureLobbyTimer();
+  pvpSendHello(true);
   showPvpLobby();
  }catch(e){
   PVP.active=false;PVP.phase="off";PVP.intentionalClose=true;pvpCloseSocket();
+  PVP.pending.clear();
   PVP.entryError=e&&e.message==="full"
    ?"その部屋はもう2人そろっています。"
    :"そのコードの部屋が見つかりませんでした。コードと、友達が部屋で待っているか確認してください。";
   showPvpEntry();
  }
- PVP.connecting=false;
+ PVP.connecting=false;PVP.joining=false;
 }
-function pvpLeaveRoom(silent){
+function pvpLeaveRoom(silent,quiet){
  if(!PVP.active)return;
  if(pvpInMatch()&&S&&!S.over&&!silent)
   pvpSend({kind:"surrender",reason:"leave"},true);
- else if(!silent)pvpSend({kind:"leave"});
+ else if(!silent)pvpSend({kind:"leave"},true);
  PVP.intentionalClose=true;
  PVP.active=false;PVP.phase="off";PVP.oppPresent=false;
- if(PVP.oppGoneTimer){clearTimeout(PVP.oppGoneTimer);PVP.oppGoneTimer=null;}
+ pvpClearOppGone();
  if(PVP.reconnectTimer){clearTimeout(PVP.reconnectTimer);PVP.reconnectTimer=null;}
+ PVP.queueGen++;PVP.processing=false;PVP.intentQueue=[];PVP.intentBuf.clear();
+ PVP.initialTurnPending=false;PVP.needSnapshot=false;PVP.deferredSnapshot=null;
+ PVP.pending.clear();
  pvpAbortPrompts();
- pvpCloseSocket();
+ /* 降参・退出の送信が切断で消えないよう、ソケットは少し遅らせて閉じる */
+ const wsToClose=PVP.ws;
+ PVP.connGen++;PVP.ws=null;PVP.joined=false;PVP.everJoined=false;
+ if(PVP.heartbeat){clearInterval(PVP.heartbeat);PVP.heartbeat=null;}
+ if(PVP.watchdog){clearInterval(PVP.watchdog);PVP.watchdog=null;}
+ if(wsToClose)setTimeout(()=>{try{wsToClose.close();}catch(e){}},350);
+ PVP.oppId=null;PVP.oppProto=0;
  myKey="me";
  document.getElementById("listWrap").classList.remove("open");
  document.getElementById("gameover").classList.remove("open");
  showTitle();
  newGame(); /* タイトルの裏で次の対戦を用意する（CPU先攻はタイトルを出るまで待つ） */
- toast("部屋を出ました");
+ if(!quiet)toast("部屋を出ました");
 }
 /* ---- ロビー ---- */
 function pvpSendLobby(){
@@ -11382,7 +11586,8 @@ function showPvpLobby(){
  const oppState=!PVP.oppPresent
   ?(PVP.isHost?"友達の入室を待っています":"部屋を作った人を待っています")
   :PVP.oppReady?"相手は準備OKです":"相手はデッキを選んでいます";
- const myState=PVP.myReady?"あなたは準備OKです":"デッキを選んで準備OKを押してください";
+ const myState=!PVP.joined?"接続が切れています。再接続しています…"
+  :PVP.myReady?"あなたは準備OKです":"デッキを選んで準備OKを押してください";
  openList("<h2 id='pvpLobbyMark'>対人戦の部屋</h2>"+
   "<div class='sub'>部屋コードを友達に伝えてください。2人そろって両者が準備OKになると対戦が始まります。</div>"+
   "<div class='roomcode'>"+esc(PVP.code)+"</div>"+
@@ -11474,11 +11679,23 @@ function pvpMaybeStart(){
 }
 function pvpSetupMatch(data){
  PVP.phase="match";
+ if(typeof data.matchId==="number")PVP.matchId=data.matchId;
  PVP.myReady=false;PVP.oppReady=false;
  PVP.rematchWish=false;PVP.oppRematchWish=false;
- PVP.choiceSeq=0;PVP.choiceBuf.clear();PVP.choiceWaiters.clear();
- PVP.intentSeq=0;PVP.intentQueue=[];PVP.expectedHash.clear();
- PVP.needSnapshot=false;PVP.deferredSnapshot=null;
+ /* 前対戦の選択待ち・処理中キューを確実に終わらせる。待機中の
+    Promise を reject せずに消すと処理ループが永遠に止まる。 */
+ pvpAbortPrompts();
+ PVP.queueGen++;PVP.processing=false;
+ PVP.choiceSeq=0;PVP.choiceBuf.clear();
+ PVP.intentSeq=0;PVP.nextIntentN=1;PVP.appliedIntentN=0;
+ PVP.intentQueue=[];PVP.intentBuf.clear();PVP.expectedHash.clear();
+ PVP.needSnapshot=false;PVP.deferredSnapshot=null;PVP.snapshotWanted=false;
+ PVP.snapshotRejects=0;
+ /* 前対戦の未達は捨てる（この対戦の start だけ ack まで残す） */
+ PVP.pending.forEach((p,mid)=>{
+  if(!(p.msg.kind==="start"&&p.msg.matchId===PVP.matchId))PVP.pending.delete(mid);
+ });
+ pvpClearOppGone();
  PVP.lastDecks={hostDeckIds:data.hostDeckIds,guestDeckIds:data.guestDeckIds,
   hostDeckName:data.hostDeckName,guestDeckName:data.guestDeckName,
   hostSig:data.hostSig||"",guestSig:data.guestSig||""};
@@ -11513,11 +11730,25 @@ function pvpSetupMatch(data){
  bgmOnNewGame();
  const seq=gameSeq;
  S.busy=true;render(); /* コイントス中は両者とも操作できない */
+ /* 相手のコイントスが先に終わって行動が届いても、自分の
+    先攻ターン開始（ドロー・追加ドロー選択）より先に適用しない */
+ PVP.initialTurnPending=true;
  playCoinToss(first,seq,()=>{
-  if(seq!==gameSeq||!S||S.over)return;
-  S.busy=false;
+  if(seq!==gameSeq)return;
+  if(!S||S.over){PVP.initialTurnPending=false;if(S)S.busy=false;render();return;}
   Promise.resolve(startTurn(first)).catch(e=>{
    if(!e||e.message!=="pvp-abort")console.error(e);
+  }).then(()=>{
+   if(seq!==gameSeq)return;
+   PVP.initialTurnPending=false;
+   if(S&&!S.over)S.busy=false;
+   render();
+   if(PVP.deferredSnapshot){
+    const snap=PVP.deferredSnapshot;PVP.deferredSnapshot=null;
+    pvpApplySnapshot(snap);
+   }
+   if(PVP.snapshotWanted){PVP.snapshotWanted=false;pvpSendSnapshot();}
+   pvpProcessQueue();
   });
  });
 }
@@ -11554,9 +11785,12 @@ function pvpGoLobby(){
  PVP.phase="lobby";
  PVP.myReady=false;PVP.oppReady=false;
  PVP.rematchWish=false;PVP.oppRematchWish=false;
+ PVP.needSnapshot=false;PVP.deferredSnapshot=null;
+ pvpClearPendingKinds(["intent","choice","sync","rematch","surrender","snapshotReq","snapshot"]);
  document.getElementById("gameover").classList.remove("open");
  pvpSend({kind:"toLobby"},true);
  if(PVP.isHost)pvpSendLobby();
+ pvpEnsureLobbyTimer();
  showPvpLobby();
 }
 function pvpSurrender(){
@@ -11569,6 +11803,7 @@ function pvpSurrender(){
 function doAction(action){
  if(pvpInMatch()){
   const n=++PVP.intentSeq;
+  PVP.nextIntentN=Math.max(PVP.nextIntentN,n+1);
   pvpSend({kind:"intent",n:n,action:action},true);
   pvpEnqueueIntent(n,action,myKey);
  }else{
@@ -11579,20 +11814,49 @@ function pvpEnqueueIntent(n,action,actor){
  PVP.intentQueue.push({n:n,action:action,actor:actor});
  pvpProcessQueue();
 }
+/* 相手の行動は通し番号順にだけ適用する。再送で後続が先に届いたら、
+   欠けた番号が届くまで intentBuf で待つ（チャージ→召喚の順序等）。 */
+function pvpReceiveIntent(msg){
+ const n=msg.n;
+ if(typeof n!=="number"||!msg.action)return;
+ PVP.intentSeq=Math.max(PVP.intentSeq,n);
+ if(n<PVP.nextIntentN)return; /* 適用済み・キュー済みの重複 */
+ if(n>PVP.nextIntentN){PVP.intentBuf.set(n,msg.action);return;}
+ pvpEnqueueIntent(n,msg.action,oppKey());
+ PVP.nextIntentN++;
+ pvpDrainIntentBuf();
+}
+function pvpDrainIntentBuf(){
+ while(PVP.intentBuf.has(PVP.nextIntentN)){
+  const action=PVP.intentBuf.get(PVP.nextIntentN);
+  PVP.intentBuf.delete(PVP.nextIntentN);
+  pvpEnqueueIntent(PVP.nextIntentN,action,oppKey());
+  PVP.nextIntentN++;
+ }
+}
 async function pvpProcessQueue(){
  if(PVP.processing)return;
  PVP.processing=true;
+ const gen=PVP.queueGen;
  while(PVP.intentQueue.length){
-  /* 相手のコイントスが先に終わって行動が届いても、自分の開始処理より先に適用しない */
-  while(coinOpen)await new Promise(r=>setTimeout(r,60));
+  /* 相手のコイントス・先攻ターン開始が先に終わって行動が届いても、
+     自分の開始処理より先に適用しない */
+  while(coinOpen||PVP.initialTurnPending){
+   if(gen!==PVP.queueGen)return; /* 新しい対戦・回復が引き継いだ */
+   await new Promise(r=>setTimeout(r,60));
+  }
+  if(gen!==PVP.queueGen)return;
   const item=PVP.intentQueue.shift();
   if(S){S.busy=true;render();}
   try{await pvpApplyIntent(item.action,item.actor);}
   catch(e){if(!e||e.message!=="pvp-abort")console.error(e);}
+  if(gen!==PVP.queueGen)return;
   if(S){S.busy=false;render();}
+  if(item.n>0)PVP.appliedIntentN=Math.max(PVP.appliedIntentN,item.n);
   if(pvpInMatch()&&item.n>0){
    if(item.actor===myKey){
-    pvpSend({kind:"sync",n:item.n,hash:pvpStateHash()});
+    /* 同期ハッシュも ack まで再送し、ずれ検出を取りこぼさない */
+    pvpSend({kind:"sync",n:item.n,hash:pvpStateHash()},true);
    }else{
     const expected=PVP.expectedHash.get(item.n);
     if(expected!==undefined){
@@ -11602,6 +11866,7 @@ async function pvpProcessQueue(){
    }
   }
  }
+ if(gen!==PVP.queueGen)return;
  PVP.processing=false;
  if(PVP.deferredSnapshot){
   const snap=PVP.deferredSnapshot;PVP.deferredSnapshot=null;
@@ -11614,6 +11879,8 @@ async function pvpProcessQueue(){
 }
 async function pvpApplyIntent(action,actor){
  if(!S||S.over||!action)return;
+ /* ターンプレイヤー以外の行動は適用しない（重複・ずれ時の暴走防止） */
+ if(action.kind!=="endTurn"&&S.active!==actor)return;
  const findIn=(pl,zone,uidv)=>S[pl][zone].find(c=>c.uid===uidv);
  if(action.kind==="charge"){
   const card=findIn(actor,"hand",action.uid);
@@ -11628,20 +11895,37 @@ async function pvpApplyIntent(action,actor){
  }else if(action.kind==="play"){
   const card=findIn(actor,"hand",action.uid);
   if(!card)return;
-  const mana=(action.mana||[]).map(u=>findIn(actor,"mana",u)).filter(Boolean);
-  const base=action.base!=null?findIn(actor,"zone",action.base):null;
   const def=byId(card.defId);
+  /* 支払いマナが今の盤面で正しいか確かめてから適用する。
+     ずれていたら何もせず、同期ハッシュの不一致から回復させる。 */
+  const manaUids=action.mana||[];
+  const mana=manaUids.map(u=>findIn(actor,"mana",u));
+  if(mana.length!==effCost(actor,def)||mana.some(m=>!m||m.tapped)||
+     new Set(manaUids).size!==manaUids.length||
+     !mana.some(m=>byId(m.defId).civ===def.civ))return;
+  if(def.kw&&def.kw.summonAfterSpell&&!S.castSpellThisTurn[actor])return;
+  if(def.kw&&def.kw.castSacrificeCiv&&
+     !S[actor].zone.some(c=>byId(c.defId).civ===def.kw.castSacrificeCiv))return;
+  if(spellLockSource(def))return;
+  const base=action.base!=null?findIn(actor,"zone",action.base):null;
+  if(def.evo&&(!base||!evoBases(actor,def).includes(base)))return;
   if(def.type==="creature")await summon(actor,card,false,mana,base);
   else await castSpell(actor,card,false,mana);
  }else if(action.kind==="attack"){
   const attacker=findIn(actor,"zone",action.uid);
-  if(!attacker)return;
+  if(!attacker||attacker.tapped)return;
   const target=action.target!=null?findIn(oppOf(actor),"zone",action.target):null;
-  if(action.target!=null&&!target)return;
+  if(action.target!=null){
+   if(!target||!canAttackCreature(actor,attacker)||
+      !attackableTargets(actor,attacker).includes(target))return;
+  }else if(!canAttackPlayer(actor,attacker)||tauntBlocksPlayer(actor,attacker))return;
   await attack(actor,attacker,target);
  }else if(action.kind==="tap"){
   const creature=findIn(actor,"zone",action.uid);
   if(!creature||creature.tapped)return;
+  const kw=effKw(actor,creature);
+  if(creature.sick&&!kw.speedAttacker)return;
+  if(!effEffects(actor,creature,"tap").length)return;
   const def=byId(creature.defId);
   markMain(actor);creature.tapped=true;
   log(nameOf(actor)+"は「"+def.name+"」のタップ能力を発動。");
@@ -11679,12 +11963,13 @@ function pvpAbortPrompts(){
  }
 }
 /* ---- 同期ずれ検出とスナップショット回復 ---- */
-function pvpStateHash(){
- if(!S)return "";
- const parts=[S.turn,S.active,S.charged?1:0,S.mainActed?1:0,S.over?1:0,rngState];
+function pvpHashOf(state,rng){
+ if(!state)return "";
+ const parts=[state.turn,state.active,state.charged?1:0,state.mainActed?1:0,
+  state.over?1:0,rng];
  ["me","cpu"].forEach(pl=>{
   ["deck","hand","shields","mana","zone","grave"].forEach(zone=>{
-   parts.push(S[pl][zone].map(c=>c.uid+":"+c.defId+(c.tapped?"t":"")+
+   parts.push(state[pl][zone].map(c=>c.uid+":"+c.defId+(c.tapped?"t":"")+
     (c.sick?"s":"")+"["+c.stack.map(x=>x.uid).join(",")+"]"+
     "{"+c.mods.map(m=>(m.kind||"")+":"+(m.amount||0)).join(",")+"}").join(","));
   });
@@ -11694,43 +11979,200 @@ function pvpStateHash(){
  for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;
  return h.toString(36);
 }
+function pvpStateHash(){return pvpHashOf(S,rngState);}
 function pvpOnDesync(){
+ if(!pvpInMatch())return;
+ const now=Date.now();
+ if(now-PVP.lastDesyncAt<4000)return;
+ PVP.lastDesyncAt=now;
  toast("盤面の同期ずれを検出しました。回復しています…");
  if(PVP.isHost)pvpSendSnapshot();
- else pvpSend({kind:"snapshotReq"},true);
+ else{
+  PVP.needSnapshot=true;
+  pvpSend({kind:"snapshotReq"},true);
+  pvpEnsureSnapshotTimer();
+ }
 }
+/* スナップショットはホストだけが送り、ゲストだけが適用する。
+   処理中・選択中は落ち着いてから送る（タイマーで再試行するので、
+   キューの終わりだけに頼らない）。 */
 function pvpSendSnapshot(){
- if(!S||PVP.processing||promptOpen){PVP.snapshotWanted=true;return;}
+ if(!PVP.isHost||!S)return;
+ if(PVP.processing||promptOpen||coinOpen||PVP.initialTurnPending){
+  PVP.snapshotWanted=true;pvpEnsureSnapshotTimer();return;
+ }
+ PVP.snapshotWanted=false;
  const copy=JSON.parse(JSON.stringify(S));
  copy.log=["同期を回復した。"];
  copy.busy=false;copy.thinking=false;
  pvpSend({kind:"snapshot",state:copy,choiceSeq:PVP.choiceSeq,
-  intentSeq:PVP.intentSeq,rngState:rngState,uid:uid,wins:PVP.wins},true);
+  intentSeq:PVP.intentSeq,appliedIntentN:PVP.appliedIntentN,
+  rngState:rngState,uid:uid,wins:PVP.wins},true);
+}
+function pvpEnsureSnapshotTimer(){
+ if(PVP.snapshotTimer)return;
+ PVP.snapshotTimer=setInterval(()=>{
+  if(!PVP.active){clearInterval(PVP.snapshotTimer);PVP.snapshotTimer=null;return;}
+  if(PVP.snapshotWanted)pvpSendSnapshot();
+  if(PVP.deferredSnapshot){
+   const snap=PVP.deferredSnapshot;PVP.deferredSnapshot=null;
+   pvpApplySnapshot(snap);
+  }
+  if(PVP.needSnapshot&&pvpInMatch()&&!PVP.isHost)
+   pvpSend({kind:"snapshotReq"},true);
+  if(!PVP.snapshotWanted&&!PVP.deferredSnapshot&&!PVP.needSnapshot){
+   clearInterval(PVP.snapshotTimer);PVP.snapshotTimer=null;
+  }
+ },3000);
 }
 function pvpApplySnapshot(msg){
- if(PVP.processing||promptOpen){PVP.deferredSnapshot=msg;return;}
+ if(PVP.isHost)return; /* ホストの盤面が正。ゲストだけが合わせる */
+ if(msg.matchId!==undefined&&msg.matchId!==PVP.matchId)return;
  if(!msg.state||!msg.state.me||!msg.state.cpu)return;
+ const snapApplied=typeof msg.appliedIntentN==="number"
+  ?msg.appliedIntentN:(msg.intentSeq||0);
+ const snapChoice=msg.choiceSeq||0;
+ /* 自分の方が進んでいる古いスナップショットでは巻き戻さない。
+    未達の行動・選択の再送でホストが追いつくはずで、追いつかなければ
+    数回断った後にホストの盤面へ強制的に合わせる。 */
+ if(snapApplied<PVP.appliedIntentN||snapChoice<PVP.choiceSeq){
+  PVP.snapshotRejects++;
+  if(PVP.snapshotRejects<3){
+   if(PVP.needSnapshot)pvpEnsureSnapshotTimer();
+   return;
+  }
+ }
+ /* すでに同じ盤面なら、処理中・選択中を壊さずに終わる */
+ if(snapApplied===PVP.appliedIntentN&&
+    pvpHashOf(msg.state,msg.rngState>>>0)===pvpStateHash()){
+  PVP.needSnapshot=false;PVP.snapshotRejects=0;
+  return;
+ }
+ if(coinOpen||PVP.initialTurnPending){
+  PVP.deferredSnapshot=msg;pvpEnsureSnapshotTimer();return;
+ }
+ /* 処理中・選択待ち中でも、ホストの確定盤面に置き換える。
+    古い処理ループは queueGen の変化で止まる。 */
+ PVP.queueGen++;PVP.processing=false;PVP.intentQueue=[];
+ pvpAbortPrompts();
  S=msg.state;
  S.busy=false;S.thinking=false;
- PVP.choiceSeq=msg.choiceSeq||PVP.choiceSeq;
- PVP.intentSeq=msg.intentSeq||PVP.intentSeq;
- PVP.choiceBuf.clear();
+ PVP.choiceSeq=snapChoice;
+ PVP.intentSeq=Math.max(msg.intentSeq||0,snapApplied);
+ PVP.appliedIntentN=snapApplied;
+ PVP.nextIntentN=snapApplied+1;
+ PVP.intentBuf.forEach((action,n)=>{
+  if(n<=snapApplied)PVP.intentBuf.delete(n);
+ });
+ PVP.choiceBuf.clear();PVP.expectedHash.clear();
+ /* スナップショットに含まれる分・巻き戻した分の未達は捨てる */
+ PVP.pending.forEach((p,mid)=>{
+  if(p.msg.kind==="intent"&&p.msg.n<=snapApplied)PVP.pending.delete(mid);
+  if(p.msg.kind==="choice"&&p.msg.seq<=snapChoice)PVP.pending.delete(mid);
+  if(p.msg.kind==="sync"||p.msg.kind==="snapshotReq")PVP.pending.delete(mid);
+ });
  rngState=msg.rngState>>>0||rngState;
  uid=msg.uid||uid;
  if(msg.wins)PVP.wins=msg.wins;
- PVP.phase="match";PVP.needSnapshot=false;
+ PVP.phase="match";PVP.needSnapshot=false;PVP.deferredSnapshot=null;
+ PVP.snapshotRejects=0;
  document.getElementById("listWrap").classList.remove("open");
  if(S.over)document.getElementById("gameover").classList.add("open");
  else document.getElementById("gameover").classList.remove("open");
  setStep("同期を回復した。"+nameOf(S.active)+"のターンです");
  render();
+ pvpDrainIntentBuf();
 }
 /* ---- 受信 ---- */
+/* 受信の入口: ack・重複排除・相手の結び付け・役割と対戦番号の
+   確認をここで済ませてから本処理へ渡す。第三者が同じ部屋コードで
+   入っても、結び付いた相手以外の行動・選択・降参は受け付けない。 */
 function pvpOnMessage(msg){
  if(!msg||msg.from===PVP.myId||!PVP.active)return;
+ if(msg.kind==="ack"){
+  if(!PVP.oppId||msg.from!==PVP.oppId)return;
+  if(typeof msg.proto==="number"&&msg.proto>PVP.oppProto){
+   PVP.oppProto=msg.proto;pvpFlushPending();
+  }
+  PVP.pending.delete(msg.ackMid);
+  return;
+ }
+ if(msg.kind==="roomFull"){
+  if(msg.to===PVP.myId&&!PVP.isHost&&PVP.oppId&&msg.from===PVP.oppId){
+   if(msg.mid)pvpSend({kind:"ack",ackMid:msg.mid});
+   if(PVP.joining){PVP.roomFull=true;return;}
+   PVP.entryError="その部屋はもう2人そろっています。";
+   pvpLeaveRoom(true,true);
+   showPvpEntry();
+  }
+  return;
+ }
+ /* 重複排除: 再送された同じ mid は処理せず ack だけ返す */
+ if(msg.mid){
+  if(PVP.seenMids.has(msg.mid)){
+   pvpSend({kind:"ack",ackMid:msg.mid});
+   return;
+  }
+  PVP.seenMids.add(msg.mid);PVP.seenMidOrder.push(msg.mid);
+  if(PVP.seenMidOrder.length>600)
+   PVP.seenMids.delete(PVP.seenMidOrder.shift());
+ }
+ try{
+  if(pvpAcceptSender(msg)){
+   /* 結び付いた相手の版だけを覚える（再送可否の判定に使う） */
+   if(typeof msg.proto==="number"&&msg.proto>PVP.oppProto&&msg.from===PVP.oppId){
+    PVP.oppProto=msg.proto;
+    pvpFlushPending();
+   }
+   pvpHandleMessage(msg);
+  }
+ }finally{
+  if(msg.mid)pvpSend({kind:"ack",ackMid:msg.mid});
+ }
+}
+/* 送り主が「この部屋の相手」として正しいか。結び付けは
+   hello / ready / lobby / welcome / start の初回で決まる。 */
+function pvpAcceptSender(msg){
+ const hostOnly=["lobby","welcome","start","snapshot"];
+ const guestOnly=["ready","deckName"];
+ if(PVP.isHost&&hostOnly.includes(msg.kind))return false;
+ if(!PVP.isHost&&guestOnly.includes(msg.kind))return false;
+ if(PVP.oppId&&msg.from===PVP.oppId)return true;
+ if(msg.kind==="hello"){
+  if(PVP.isHost){
+   /* ロビーで前の相手がいなくなっていれば結び直してよい。
+      対戦中・相手在室中は第三者を満員として弾く。 */
+   if(!PVP.oppId||(PVP.phase==="lobby"&&!PVP.oppPresent)){
+    PVP.oppId=msg.from;PVP.oppProto=msg.proto||0;
+    return true;
+   }
+   pvpSend({kind:"roomFull",to:msg.from},true);
+   return false;
+  }
+  if(!PVP.oppId){PVP.oppId=msg.from;return true;}
+  return false;
+ }
+ if(["welcome","lobby","start","snapshot","ready","deckName"].includes(msg.kind)){
+  if(!PVP.oppId){PVP.oppId=msg.from;return true;}
+  if(PVP.isHost)pvpSend({kind:"roomFull",to:msg.from},true);
+  return false;
+ }
+ return false; /* 結び付いていない相手の行動・選択などは受けない */
+}
+function pvpMatchScopedOK(msg){
+ return msg.matchId===undefined||msg.matchId===PVP.matchId;
+}
+function pvpHandleMessage(msg){
  switch(msg.kind){
   case "hello":
-   if(PVP.isHost)pvpSendLobby();
+   if(PVP.isHost){
+    pvpSend({kind:"welcome",guestId:msg.from},true);
+    pvpSendLobby();
+   }
+   pvpCheckPeerSync(msg);
+   pvpRefreshLobbyUI();
+   break;
+  case "welcome":
    pvpRefreshLobbyUI();
    break;
   case "deckName":
@@ -11741,6 +12183,10 @@ function pvpOnMessage(msg){
     PVP.oppReady=!!msg.hostReady;
     PVP.oppDeckName=String(msg.hostDeck||"").slice(0,40);
     if(msg.wins)PVP.wins=msg.wins;
+    /* ホストが自分の準備OKを受け取っていなければ送り直す */
+    if(PVP.myReady&&!msg.guestReady&&PVP.myDeckIds)
+     pvpSend({kind:"ready",ready:true,deckName:PVP.myDeckName,
+      deckSig:deckSig(PVP.deckKey),deckIds:PVP.myDeckIds},true);
     pvpRefreshLobbyUI();
    }
    break;
@@ -11756,6 +12202,7 @@ function pvpOnMessage(msg){
    break;
   case "start":
    if(!PVP.isHost){
+    if(typeof msg.matchId==="number"&&msg.matchId<=PVP.matchId)break;
     const hostIds=pvpValidDeckIds(msg.hostDeckIds);
     const guestIds=pvpValidDeckIds(msg.guestDeckIds);
     if(hostIds&&guestIds){
@@ -11765,48 +12212,51 @@ function pvpOnMessage(msg){
    }
    break;
   case "intent":
-   if(pvpInMatch()&&typeof msg.n==="number"){
-    PVP.intentSeq=Math.max(PVP.intentSeq,msg.n);
-    pvpEnqueueIntent(msg.n,msg.action,oppKey());
-   }
+   if(pvpInMatch()&&pvpMatchScopedOK(msg))pvpReceiveIntent(msg);
    break;
   case "choice": {
+   if(!pvpMatchScopedOK(msg))break;
    const seq=msg.seq;
    const waiter=PVP.choiceWaiters.get(seq);
    if(waiter){PVP.choiceWaiters.delete(seq);waiter.resolve(msg.value);}
-   else PVP.choiceBuf.set(seq,msg.value);
+   else if(typeof seq==="number"&&seq>PVP.choiceSeq)
+    PVP.choiceBuf.set(seq,msg.value);
+   /* 過ぎた番号の選択は捨てる（回復後の別選択に混ざらないように） */
    break;
   }
   case "sync":
-   if(typeof msg.n==="number"){
-    if(msg.n>PVP.intentSeq||PVP.processing||PVP.intentQueue.length)
-     PVP.expectedHash.set(msg.n,msg.hash);
+   if(typeof msg.n==="number"&&pvpMatchScopedOK(msg)){
+    if(msg.n>PVP.appliedIntentN)PVP.expectedHash.set(msg.n,msg.hash);
     else if(msg.hash!==pvpStateHash())pvpOnDesync();
    }
    break;
   case "snapshotReq":
-   pvpSendSnapshot();
+   if(PVP.isHost&&pvpMatchScopedOK(msg))pvpSendSnapshot();
    break;
   case "snapshot":
    pvpApplySnapshot(msg);
    break;
   case "surrender":
-   if(pvpInMatch()&&S&&!S.over){
+   if(pvpInMatch()&&S&&!S.over&&pvpMatchScopedOK(msg)){
     pvpAbortPrompts();
     endGame(myKey,msg.reason==="leave"?"相手が部屋を出たため勝利":"相手が降参した");
    }
    break;
   case "rematch":
+   if(!pvpMatchScopedOK(msg))break;
    PVP.oppRematchWish=true;
    if(S&&S.over)toast("相手が再戦を希望しています");
    pvpMaybeRematch();
    break;
   case "toLobby":
-   if(PVP.phase!=="lobby"){
+   if(PVP.phase!=="lobby"&&pvpMatchScopedOK(msg)){
     PVP.phase="lobby";PVP.myReady=false;PVP.oppReady=false;
     PVP.rematchWish=false;PVP.oppRematchWish=false;
+    PVP.needSnapshot=false;PVP.deferredSnapshot=null;
+    pvpClearPendingKinds(["intent","choice","sync","rematch","surrender","snapshotReq","snapshot"]);
     document.getElementById("gameover").classList.remove("open");
     toast("相手が部屋ロビーに戻りました");
+    pvpEnsureLobbyTimer();
     showPvpLobby();
    }
    break;
