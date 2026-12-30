@@ -2544,6 +2544,67 @@ header .hbtn{min-height:34px}
 @media (max-height:520px){
  #hand{height:calc(var(--ch,78px) + 10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 }
+
+/* ================================================================
+   確認できない所を全部直す
+   1) モンスター7体以上・マナ18枚以上でも端が画面外に出ない
+      （JS側で幅を割り切り、最小幅の固定を外す）
+   2) 選択待ち中も「確認」から盤面・墓地・効果・メモ・ログを
+      見返せる（選択は中断しない）
+   3) かかっている全体効果は中央バーの上にチップで常設表示
+   4) ログは対戦中ずっと残る（JS側）
+   5) 見た相手手札・シールドは「メモ」に残り、進化元も見返せる
+   6) 山札・シールドに名前ラベルを付け、バッジは枚数だけにする
+   ================================================================ */
+.token{min-width:0}
+.zone{gap:var(--zgap,6px)}
+.manarow{gap:var(--mgap,4px)}
+.manarow[data-dense="1"] .mciv{display:none}
+.manarow[data-dense="1"] .mana .mcost{width:10px;height:10px;font-size:7px}
+.plabel{position:absolute;left:50%;top:1px;transform:translateX(-50%);z-index:3;
+ padding:0 5px;border-radius:3px;white-space:nowrap;background:rgba(5,8,28,.88);
+ border:1px solid rgba(232,199,102,.85);color:#ffe9a8;font-size:9px;font-weight:900;
+ line-height:1.5;text-shadow:0 1px 2px #000;pointer-events:none}
+#oppPiles .plabel{font-size:8.5px;padding:0 4px}
+#fxBar{flex:none;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;
+ padding:2px 8px 0;position:relative;z-index:3}
+#fxBar:empty{display:none}
+#fxBar .fxchip{flex:none;max-width:100%;padding:2px 9px;border-radius:999px;
+ border:1.5px solid #e8c766;background:rgba(58,38,0,.92);color:#ffe9a8;
+ font:inherit;font-size:11px;font-weight:900;line-height:1.5;cursor:pointer;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ box-shadow:0 2px 6px rgba(0,0,20,.5)}
+#fxBar .fxchip:active{transform:translateY(1px)}
+#btnConfirm{flex:none;width:54px;min-height:50px;padding:4px 2px;border-radius:6px;
+ border:1.5px solid rgba(232,199,102,.85);background:rgba(10,16,44,.92);
+ color:#ffe9a8;font:inherit;font-size:13px;font-weight:900;line-height:1.25;cursor:pointer}
+#btnConfirm:active{transform:translateY(1px)}
+#btnConfirm small{display:block;font-size:9px;font-weight:800;color:#f3e3b3}
+@media (max-height:620px){#btnConfirm{min-height:46px;width:50px;font-size:12px}}
+@media (max-height:520px){#btnConfirm{min-height:42px}}
+.promptwait{flex-wrap:wrap}
+.promptwait .confirmbtn{flex:none;min-height:34px;padding:4px 10px;border-radius:5px;
+ border:1px solid var(--goldline);background:rgba(20,28,64,.92);color:#ffe9a8;
+ font:inherit;font-size:11.5px;font-weight:900;cursor:pointer}
+.promptwait .confirmbtn:active{background:rgba(56,72,150,.95)}
+/* 確認シート */
+.cfside{margin-top:8px;padding:7px 9px;border:1px solid var(--goldline);
+ border-radius:6px;background:rgba(10,16,44,.55)}
+.cfside h3{margin:0 0 4px;font-size:13px;color:#ffe9a8}
+.cfcounts{font-size:11.5px;font-weight:800;color:#f3e3b3;line-height:1.5}
+.cfrows{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.cfrow{display:flex;align-items:center;gap:7px;width:100%;text-align:left;cursor:pointer;
+ background:var(--glass);border:1px solid var(--goldline);border-radius:5px;color:#f2e9d0;
+ padding:5px 8px;font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 0 rgba(0,0,16,.6)}
+.cfrow:active{transform:translateY(1px)}
+.cfrow b{font-size:12px;line-height:1.3;word-break:break-all}
+.cfrow small{display:block;color:#aebfe8;font-size:10.5px;line-height:1.4;margin-top:1px;word-break:break-all}
+.cfrow .cfpw{flex:none;margin-left:auto;color:#ffe98a;font-size:14px;font-weight:900}
+.cflist{margin-top:6px;display:flex;flex-direction:column;gap:5px}
+.cfitem{padding:6px 9px;border:1px solid var(--goldline);border-radius:5px;
+ background:rgba(10,16,44,.55);font-size:12px;line-height:1.55;color:#f2e9d0;word-break:break-all}
+.cfitem b{color:#ffe9a8}
+.cfempty{margin-top:6px;font-size:12px;line-height:1.6;color:#c9d6ff}
 </style>
 </head>
 <body>
@@ -2563,8 +2624,10 @@ header .hbtn{min-height:34px}
   <div class="zone" id="oppZone"></div>
  </section>
 
+ <div id="fxBar" aria-label="かかっている全体効果"></div>
  <div id="center">
   <button type="button" id="stepNow" aria-live="polite" aria-label="今なにが起こったか（タップでログ履歴）"><span id="stepText">対戦開始</span><span id="stepHist">履歴</span></button>
+  <button type="button" id="btnConfirm" aria-label="盤面・墓地・効果・メモ・ログを確認する">確認<small>盤面・墓地</small></button>
   <button id="turnEnd">TURN<br>END</button>
  </div>
 
@@ -4057,7 +4120,13 @@ function evoBases(p,def){
  });
 }
 function markMain(p){if(S.active===p)S.mainActed=true;}
-function log(m){S.log.push(m);if(S.log.length>30)S.log.shift();renderLog();}
+function log(m){S.log.push(m);renderLog();} /* ログは対戦中ずっと残す（履歴で全部見返せる） */
+/* 見た相手手札・シールド等を後から見返すためのメモ（自分が見た分だけ） */
+function memoAdd(text){
+ if(!S)return;
+ if(!Array.isArray(S.memo))S.memo=[];
+ S.memo.push({turn:S.turn,text:text});
+}
 function renderLog(){
  /* 中央はステップ表示と統合した1本バー。最新ログは履歴シートで読める */
  const el=document.getElementById("stepNow");if(!el||!S)return;
@@ -4107,10 +4176,18 @@ const PEEK_BTN='<button type="button" class="peekbtn" data-peek="1" '+
 /* 選択待ち中でも自分の捨て札（墓地）を確認できるボタン。
    一覧は選択シートの上に開き、閉じれば選択に戻る（選択は中断しない） */
 const GRAVE_BTN='<button type="button" class="gravebtn" data-grave-view="1" '+
- 'aria-label="自分の墓地（捨て札）の一覧を見る">墓地を見る</button>';
+ 'aria-label="墓地（捨て札）の一覧を見る">墓地</button>';
 function bindGraveBtn(sheet){
  const btn=sheet.querySelector("[data-grave-view]");
- if(btn)btn.onclick=()=>showGraveOverlay(myKey,0);
+ if(btn)btn.onclick=()=>showConfirm("grave",0,myKey);
+}
+/* 選択待ち中でも盤面・墓地・効果・メモ・ログを確認できるボタン。
+   一覧は選択シートの上に開き、閉じれば選択に戻る（選択は中断しない） */
+const CONFIRM_BTN='<button type="button" class="confirmbtn" data-confirm-view="1" '+
+ 'aria-label="盤面・墓地・効果・メモ・ログを確認する">確認</button>';
+function bindConfirmBtn(sheet){
+ const btn=sheet.querySelector("[data-confirm-view]");
+ if(btn)btn.onclick=()=>showConfirm("board",0,myKey);
 }
 function bindPeek(sheet){
  const btn=sheet.querySelector("[data-peek]");
@@ -4148,7 +4225,7 @@ function showLogHistory(page){
  page=Math.min(page,pages-1);
  const rows=all.slice(page*per,page*per+per).map((m,i)=>
   '<div class="row"><span>'+(S.log.length-(page*per+i))+'</span><span>'+esc(m)+"</span></div>").join("");
- openList("<h2>ログ履歴</h2><div class='sub'>新しい順に表示しています。</div>"+
+ openList("<h2>ログ履歴</h2><div class='sub'>対戦開始からのログを全部、新しい順に表示しています（全"+S.log.length+"件）。</div>"+
   "<div class='loghist'>"+(rows||"<div class='row'><span>まだログがありません。</span></div>")+"</div>"+
   pagerHTML(page,pages,all.length,"件")+
   "<div class='actrow'><button class='act' id='listClose'>閉じる</button></div>");
@@ -5195,7 +5272,7 @@ function chooseManaPayment(def){
    function draw(){
      const sel=untapped.filter(m=>selected.has(m.uid));
      const civOK=sel.some(m=>byId(m.defId).civ===def.civ);
-     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+GRAVE_BTN+PEEK_BTN+'</div><h2>支払うマナを選ぶ</h2>'+
+     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+GRAVE_BTN+CONFIRM_BTN+PEEK_BTN+'</div><h2>支払うマナを選ぶ</h2>'+
       '<div class="sub">「'+esc(def.name)+"」（コスト"+costLabel(myKey,def)+"・"+CIV[def.civ].n+"文明）"+
       "　マナをタップして選択／解除できます。</div>"+
       '<div class="manapick">'+untapped.slice(page*per,page*per+per).map(m=>{
@@ -5236,7 +5313,7 @@ function chooseManaPayment(def){
        promptOpen=false;wrap.classList.remove("open");
        setStep("マナ支払いをキャンセルした");updateStepHint();
        await wait(220);resolve(null);};
-     bindPeek(sheet);bindGraveBtn(sheet);
+     bindPeek(sheet);bindGraveBtn(sheet);bindConfirmBtn(sheet);
    }
    sheet.scrollTop=0;wrap.classList.remove("peek");
    markSheetOpen("promptWrap");wrap.classList.add("open");draw();
@@ -5407,7 +5484,7 @@ function promptChoiceLocal(title,desc,options){
    let page=0;
    function draw(){
      const slice=options.slice(page*per,page*per+per);
-     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+GRAVE_BTN+PEEK_BTN+'</div><h2>'+esc(title)+"</h2>"+(desc?'<div class="sub">'+esc(desc)+"</div>":"")+
+     sheet.innerHTML='<div class="promptwait">⏸ あなたの選択待ち'+GRAVE_BTN+CONFIRM_BTN+PEEK_BTN+'</div><h2>'+esc(title)+"</h2>"+(desc?'<div class="sub">'+esc(desc)+"</div>":"")+
        '<div class="actrow">'+slice.map((o,j)=>{
          const i=page*per+j;
          const main='<button class="act'+(o.primary?" primary":"")+'" data-i="'+i+'">'+esc(o.label)+(o.sub?"<small>"+esc(o.sub)+"</small>":"")+"</button>";
@@ -5437,7 +5514,7 @@ function promptChoiceLocal(title,desc,options){
      sheet.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{
        page=Math.max(0,Math.min(pages-1,page+(+b.dataset.page)));draw();
      });
-     bindPeek(sheet);bindGraveBtn(sheet);
+     bindPeek(sheet);bindGraveBtn(sheet);bindConfirmBtn(sheet);
    }
    wrap.classList.remove("peek");
    markSheetOpen("promptWrap");
@@ -6360,6 +6437,8 @@ async function applyEffect(p,e,source,skipOptional){
   case "discardChoice": {
     if(!S[o].hand.length){log("相手の手札がない。");break;}
     let idx;
+    if(p===myKey)memoAdd("相手の手札を見た（ハンデス）："+
+      S[o].hand.map(c=>"「"+byId(c.defId).name+"」").join("、"));
     if(isHuman(p)){
       idx=await promptChoice("ハンデス（選択）","相手の手札から捨てさせるカードを選んでください",
         S[o].hand.map((c,i)=>({label:byId(c.defId).name,sub:"コスト"+byId(c.defId).cost+" / "+CIV[byId(c.defId).civ].n,value:i,defId:c.defId})),p);
@@ -6474,6 +6553,7 @@ async function applyEffect(p,e,source,skipOptional){
           S[p].shields.map((c,j)=>({label:"シールド"+(j+1),value:j})),p);
         const seen="シールド"+(idx+1)+"は「"+byId(S[p].shields[idx].defId).name+"」";
         log(p===myKey?"シールド確認（自分）："+seen+"。":nameOf(p)+"は自分のシールドを確認した。");
+        if(p===myKey)memoAdd("自分の"+seen+"を見た");
         await promptChoice("シールド確認",seen+"。元に戻しました。",
           [{label:"わかった",value:true,primary:true}],p);
         setStep("自分のシールドを確認した");
@@ -6493,6 +6573,7 @@ async function applyEffect(p,e,source,skipOptional){
         chosen.add(v);seen.push("シールド"+(v+1)+"は「"+byId(S[o].shields[v].defId).name+"」");
       }
       log(p===myKey?"シールド確認："+seen.join("、")+"。":nameOf(p)+"は"+nameOf(o)+"のシールドを確認した。");
+      if(p===myKey&&seen.length)memoAdd("相手の"+seen.join("、")+"を見た");
       await promptChoice("シールド確認",seen.join("。")+"。元に戻しました。",
         [{label:"わかった",value:true,primary:true}],p);
       setStep("相手のシールドを確認した");
@@ -6871,6 +6952,7 @@ async function applyEffect(p,e,source,skipOptional){
       const handTxt=S[o].hand.length?S[o].hand.map(c=>"「"+byId(c.defId).name+"」").join("、"):"（なし）";
       const shieldTxt=S[o].shields.length?S[o].shields.map((c,j)=>"シールド"+(j+1)+"は「"+byId(c.defId).name+"」").join("、"):"（なし）";
       log(p===myKey?"リキッド・スコープ：相手の手札は"+handTxt+"。シールドは"+shieldTxt+"。":nameOf(p)+"は"+nameOf(o)+"の手札とシールドを見た。");
+      if(p===myKey)memoAdd("相手の手札を見た："+handTxt+"／相手のシールド："+shieldTxt);
       await promptChoice("相手の手札とシールド",
         "手札："+handTxt+"。シールド："+shieldTxt+"。シールドは元に戻しました。",
         [{label:"わかった",value:true,primary:true}],p);
@@ -7417,6 +7499,7 @@ async function applyEffect(p,e,source,skipOptional){
     if(isHuman(p)){
       const lines=S[p].shields.map((c,i)=>"シールド"+(i+1)+"：「"+byId(c.defId).name+"」");
       log(p===myKey?"シールド確認（自分）："+lines.join("、")+"。":nameOf(p)+"は自分のシールドを確認した。");
+      if(p===myKey)memoAdd("自分のシールドを見た："+lines.join("、"));
       await promptChoice("自分のシールド",lines.join("\n")+"\n元に戻しました。",
         [{label:"わかった",value:true,primary:true}],p);
     }else log(nameOf(p)+"は自分のシールドを確認した。");
@@ -7665,6 +7748,8 @@ async function applyEffect(p,e,source,skipOptional){
   case "discardCivSpells": {
     const targets=S[o].hand.filter(c=>{
       const d=byId(c.defId);return d.civ===e.civ&&d.type==="spell";});
+    if(p===myKey)memoAdd("相手の手札を見た："+
+      (S[o].hand.length?S[o].hand.map(c=>"「"+byId(c.defId).name+"」").join("、"):"（なし）"));
     if(isHuman(p)){
       const lines=S[o].hand.length?S[o].hand.map(c=>{
         const d=byId(c.defId);
@@ -7810,6 +7895,9 @@ async function applyEffect(p,e,source,skipOptional){
       await promptChoice(srcName+"の効果",desc,
         [{label:"わかった",value:true,primary:true}],p);
     }
+    if(p===myKey)memoAdd(e.action==="peekOppHand"
+      ?"相手の手札を見た："+handNames
+      :"相手の山札の一番上は"+topName+"／相手の手札を見た："+handNames);
     log(p===myKey?srcName+"の効果：相手の手札を確認した（"+handNames+"）。"
       :nameOf(p)+"は"+nameOf(o)+"の手札を確認した。");
     setStep(nameOf(p)+"は相手の手札を確認した");
@@ -10662,6 +10750,237 @@ function showGraveOverlayCard(p,cardInst,page){
  document.getElementById("listClose").onclick=()=>
    document.getElementById("listWrap").classList.remove("open");
 }
+/* ---------- 確認シート（盤面・墓地・効果・メモ・ログ） ----------
+   通常時も選択待ち中も開ける。選択シートの上に重なるので、
+   閉じれば選択に戻る（選択は中断しない）。 */
+function modLabel(m){
+ const a=m.amount||0,sign=a>0?"+":"";
+ switch(m.kind){
+  case undefined: case null: return "パワー"+sign+a+"（このターン）";
+  case "power": return "パワー"+sign+a+"（このターン）";
+  case "powerAttacker": return "パワーアタッカー"+sign+a+"（このターン）";
+  case "attackPlus": return "攻撃中パワー"+sign+a+"（このターン）";
+  case "wBreaker": return "W・ブレイカー（このターン）";
+  case "tBreaker": return "T・ブレイカー（このターン）";
+  case "unblockable": return "ブロックされない（このターン）";
+  case "slayer": return "スレイヤー（このターン）";
+  case "speedAttacker": return "スピードアタッカー（このターン）";
+  case "blocker": return "ブロッカー（次の自分のターン開始まで）";
+  case "attackUntapped": case "canAttackUntapped":
+   return "タップされていないクリーチャーを攻撃できる（このターン）";
+  case "battleSelfDestroy": return "バトルの後に破壊される";
+  case "destroyAtTurnEnd": return "ターンの終わりに破壊される";
+  case "endUntapOptional": return "ターンの終わりにアンタップしてもよい";
+  case "addRace": return "種族追加（このターン）";
+  case "canAttackPlayerAnyway":
+   return "ブロックされず、制限を無視してプレイヤーを攻撃できる（このターン）";
+  default: return "一時効果（"+m.kind+"）";
+ }
+}
+/* 今かかっている全体効果（このターンの呪文効果＋場の常在効果） */
+function globalEffects(){
+ if(!S)return[];
+ const out=[],who=x=>nameOf(x);
+ if(S.diamondFor)out.push({chip:"ダイヤモンド・カッター（"+who(S.diamondFor)+"）",
+  text:"ダイヤモンド・カッター："+who(S.diamondFor)+"のクリーチャーは全員、召喚酔い・攻撃制限を無視して相手プレイヤーを攻撃できる（このターン）"});
+ if(S.blackSlayerFor)out.push({chip:"ブラック・スレイヤー（"+who(S.blackSlayerFor)+"）",
+  text:"ブラック・スレイヤー："+who(S.blackSlayerFor)+"のクリーチャーをブロックした相手は、バトルに勝っても破壊される（このターン）"});
+ if(S.drawOnBreakFor)out.push({chip:"ブレイクでドロー（"+who(S.drawOnBreakFor)+"）",
+  text:who(S.drawOnBreakFor)+"はシールドをブレイクするたび1枚ドローする（このターン）"});
+ if(S.beastChargeFor)out.push({chip:"ビースト・チャージ（"+who(S.beastChargeFor)+"）",
+  text:"ビースト・チャージ："+who(S.beastChargeFor)+"はターンの終わりに、このターンにブレイクしたシールドの数までクリーチャーを山札から手札に加えられる"});
+ if(S.endUntapFor)out.push({chip:"終了時に全アンタップ（"+who(S.endUntapFor)+"）",
+  text:who(S.endUntapFor)+"はターンの終わりに、自分のクリーチャーをすべてアンタップする"});
+ if(S.endUntapCivFor)out.push({chip:"終了時に"+CIV[S.endUntapCivFor.civ].n+"文明アンタップ（"+who(S.endUntapCivFor.player)+"）",
+  text:who(S.endUntapCivFor.player)+"はターンの終わりに、自分の"+CIV[S.endUntapCivFor.civ].n+"文明クリーチャーをすべてアンタップする"});
+ if(S.mustAttackNext)out.push({chip:"強制攻撃（"+who(S.mustAttackNext)+"）",
+  text:"ファントム・ベール："+who(S.mustAttackNext)+"は自分のターンに、攻撃できるクリーチャーをすべて攻撃させなければならない"});
+ if(S.graveToManaFor)out.push({chip:"墓地→マナ置換（"+who(S.graveToManaFor)+"）",
+  text:"不死身の果実：このターン、"+who(S.graveToManaFor)+"のクリーチャー1体は墓地のかわりにマナゾーンへ行く"});
+ if(S.lifeChargerFor)out.push({chip:"墓地→マナ置換・全員（"+who(S.lifeChargerFor)+"）",
+  text:"ライフ・チャージャー：このターン、"+who(S.lifeChargerFor)+"のクリーチャーは墓地のかわりにマナゾーンへ行く"});
+ if(S.blockedBreakCivTurn)out.push({chip:"ブロックでブレイク（"+who(S.blockedBreakCivTurn.player)+"）",
+  text:"このターン、"+who(S.blockedBreakCivTurn.player)+"の"+CIV[S.blockedBreakCivTurn.civ].n+"文明クリーチャーがブロックされた時、相手のシールドを1枚ブレイクする"});
+ /* 場にいるクリーチャーの全体にかかる常在効果 */
+ ["me","cpu"].forEach(owner=>S[owner].zone.forEach(c=>{
+  const k=sharedKw(owner,c),nm="「"+byId(c.defId).name+"」";
+  if(k.spellLockCiv)out.push({chip:"呪文ロック（"+CIV[k.spellLockCiv].n+"文明以外）",
+   text:nm+"がいる間、誰も"+CIV[k.spellLockCiv].n+"文明以外の呪文を唱えられない"});
+  if(k.sTriggerLockCiv)out.push({chip:"S・トリガー封じ（"+CIV[k.sTriggerLockCiv].n+"文明）",
+   text:nm+"がいる間、誰も"+CIV[k.sTriggerLockCiv].n+"文明のS・トリガーを使えない"});
+  if(k.sTriggerLockAll)out.push({chip:"S・トリガー封じ（"+who(oppOf(owner))+"）",
+   text:nm+"がいる間、"+who(oppOf(owner))+"はS・トリガーを使えない"});
+  (k.costUpCivs||[]).forEach(cu=>out.push({chip:CIV[cu.civ].n+"文明コスト+"+cu.amount,
+   text:nm+"がいる間、"+CIV[cu.civ].n+"文明カードのコストが"+cu.amount+"増える"}));
+  if(k.attackLockMinPower)out.push({chip:"攻撃ロック（パワー"+k.attackLockMinPower+"以上）",
+   text:nm+"がいる間、パワー"+k.attackLockMinPower+"以上のクリーチャーは攻撃できない"});
+  if(k.grantSlayerAll)out.push({chip:"全員スレイヤー",
+   text:nm+"がいる間、バトルゾーンのクリーチャーはすべてスレイヤーを得る"});
+  if(k.grantSpeedDragon)out.push({chip:"ドラゴン全員スピードアタッカー",
+   text:nm+"がいる間、バトルゾーンのドラゴンはすべてスピードアタッカーを得る"});
+ }));
+ return out;
+}
+/* 全体効果を中央バーの上にチップで常設表示する */
+function renderFxBar(){
+ const bar=document.getElementById("fxBar");
+ if(!bar||!S)return;
+ const fx=globalEffects();
+ const html=fx.map(f=>'<button type="button" class="fxchip" data-fxchip="1" '+
+  'aria-label="かかっている全体効果の詳細を見る">'+esc(f.chip)+"</button>").join("");
+ if(bar._html===html)return;
+ bar._html=html;bar.innerHTML=html;
+ bar.querySelectorAll("[data-fxchip]").forEach(b=>
+  b.onclick=()=>showConfirm("effects",0,myKey));
+}
+function confirmTabsHTML(tab){
+ const tabs=[["board","盤面"],["grave","墓地"],["effects","効果"],["memo","メモ"],["log","ログ"]];
+ return '<div class="tabrow">'+tabs.map(t=>
+  '<button class="tabbtn'+(t[0]===tab?" on":"")+'" data-cf-tab="'+t[0]+
+  '" aria-pressed="'+(t[0]===tab)+'">'+t[1]+"</button>").join("")+"</div>";
+}
+function confirmSideHTML(p){
+ const un=S[p].mana.filter(m=>!m.tapped).length;
+ const byCiv=Object.keys(CIV).map(civ=>{
+   const all=S[p].mana.filter(m=>byId(m.defId).civ===civ);
+   return all.length?CIV[civ].n+" "+all.filter(m=>!m.tapped).length+"/"+all.length:null;
+ }).filter(Boolean).join("・")||"なし";
+ let html='<div class="cfside"><h3>'+esc(nameOf(p))+
+  (S.active===p?"（ターン中）":"")+"</h3>"+
+  '<div class="cfcounts">手札 '+S[p].hand.length+"枚／山札 "+S[p].deck.length+
+  "枚／シールド "+S[p].shields.length+"枚／墓地 "+S[p].grave.length+
+  "枚／マナ "+un+"/"+S[p].mana.length+"枚（文明別 使える/全体："+esc(byCiv)+"）</div>";
+ if(S[p].zone.length){
+  html+='<div class="cfrows">'+S[p].zone.map(c=>{
+   const d=byId(c.defId);
+   const st=[c.tapped?"タップ中":"アンタップ"];
+   if(c.sick)st.push("召喚酔い");
+   const fl=flagsOf(p,c);if(fl)st.push(fl);
+   if(c.stack.length)st.push("進化元："+c.stack.map(x=>byId(x.defId).name).join("、"));
+   if(c.mods.length)st.push(c.mods.map(modLabel).join("・"));
+   return '<button class="cfrow" data-cf-creature="'+p+":"+c.uid+'">'+
+    '<span><b>'+esc(d.name)+"</b><small>"+esc(st.join("・"))+"</small></span>"+
+    '<span class="cfpw">'+powerOf(p,c)+"</span></button>";
+  }).join("")+"</div>";
+ }else html+='<div class="cfempty">バトルゾーンにクリーチャーはいません。</div>';
+ return html+"</div>";
+}
+function showConfirm(tab,page,graveOwner){
+ if(!S)return;
+ tab=tab||"board";page=page||0;graveOwner=graveOwner||myKey;
+ let body="",pager="";
+ if(tab==="board"){
+  body='<div class="sub">ターン'+S.turn+"・"+esc(nameOf(S.active))+
+   "のターン。クリーチャーをタップすると詳細と進化元が見られます。</div>"+
+   confirmSideHTML(oppKey())+confirmSideHTML(myKey);
+ }else if(tab==="grave"){
+  const grave=S[graveOwner].grave;
+  const per=pageSize("tile"),pages=Math.max(1,Math.ceil(grave.length/per));
+  page=Math.min(page,pages-1);
+  const rows=grave.slice().reverse().slice(page*per,page*per+per).map((c,i)=>{
+   const d=byId(c.defId);
+   return '<button class="tile" data-cf-grave-card="'+c.uid+'">'+
+    '<span class="gthumb civ-'+d.civ+'">'+civMarkHTML(d,"thumb")+"</span>"+
+    '<span class="tmain"><b>'+esc(d.name)+"</b><small>コスト"+d.cost+"・"+
+    (d.type==="creature"?esc(d.race):"呪文")+"<br>"+CIV[d.civ].n+"文明"+
+    (d.type==="creature"?"・パワー"+d.power:"")+"</small></span>"+
+    (page===0&&i===0?'<span class="tmark">一番上</span>':"")+"</button>";
+  }).join("");
+  body='<div class="tabrow">'+[myKey,oppKey()].map(k=>
+    '<button class="tabbtn'+(k===graveOwner?" on":"")+'" data-cf-grave-tab="'+k+
+    '" aria-pressed="'+(k===graveOwner)+'">'+esc(nameOf(k))+"の墓地<small>捨て札 "+
+    S[k].grave.length+"枚</small></button>").join("")+"</div>"+
+   (grave.length?'<div class="tilegrid">'+rows+"</div>"
+    :'<div class="cfempty">墓地は空です。破壊されたクリーチャーや使った呪文がここに置かれます。</div>');
+  pager=pagerHTML(page,pages,grave.length,"枚");
+ }else if(tab==="effects"){
+  const fx=globalEffects();
+  body='<div class="sub">今かかっている全体効果と、クリーチャーへの一時効果です。</div>'+
+   (fx.length?'<div class="cflist">'+fx.map(f=>
+     '<div class="cfitem"><b>'+esc(f.chip)+"</b><br>"+esc(f.text)+"</div>").join("")+"</div>"
+    :'<div class="cfempty">今かかっている全体効果はありません。</div>');
+  const modded=[];
+  ["me","cpu"].forEach(owner=>S[owner].zone.forEach(c=>{
+   if(c.mods.length)modded.push({owner:owner,c:c});
+  }));
+  body+=modded.length?'<div class="cflist">'+modded.map(x=>
+    '<div class="cfitem"><b>'+esc(nameOf(x.owner))+"：「"+esc(byId(x.c.defId).name)+
+    "」</b><br>"+esc(x.c.mods.map(modLabel).join("・"))+"</div>").join("")+"</div>"
+   :'<div class="cfempty">一時効果がかかっているクリーチャーはいません。</div>';
+ }else if(tab==="memo"){
+  const memo=Array.isArray(S.memo)?S.memo:[];
+  const stacks=[];
+  ["me","cpu"].forEach(owner=>S[owner].zone.forEach(c=>{
+   if(c.stack.length)stacks.push({owner:owner,c:c});
+  }));
+  body='<div class="sub">効果で見た相手の手札・シールドなどを、後から見返せるように残しています。</div>'+
+   (memo.length?'<div class="cflist">'+memo.slice().reverse().map(m=>
+     '<div class="cfitem"><b>'+m.turn+"ターン目</b>　"+esc(m.text)+"</div>").join("")+"</div>"
+    :'<div class="cfempty">まだメモはありません。相手の手札やシールドを見る効果を使うと、ここに残ります。</div>')+
+   '<div class="sub" style="margin-top:10px">今の進化元</div>'+
+   (stacks.length?'<div class="cflist">'+stacks.map(x=>
+     '<div class="cfitem"><b>'+esc(nameOf(x.owner))+"：「"+esc(byId(x.c.defId).name)+
+     "」</b><br>進化元："+esc(x.c.stack.map(c=>byId(c.defId).name).join("、"))+
+     "（"+x.c.stack.length+"枚重なり）</div>").join("")+"</div>"
+    :'<div class="cfempty">進化クリーチャーはいません。</div>');
+ }else{ /* log */
+  const all=S.log.slice().reverse();
+  const per=pageSize("log"),pages=Math.max(1,Math.ceil(all.length/per));
+  page=Math.min(page,pages-1);
+  const rows=all.slice(page*per,page*per+per).map((m,i)=>
+   '<div class="row"><span>'+(S.log.length-(page*per+i))+"</span><span>"+
+   esc(m)+"</span></div>").join("");
+  body='<div class="sub">対戦開始からのログを全部、新しい順に表示しています（全'+
+   S.log.length+"件）。</div>"+
+   "<div class='loghist'>"+(rows||"<div class='row'><span>まだログがありません。</span></div>")+"</div>";
+  pager=pagerHTML(page,pages,all.length,"件");
+ }
+ openList("<h2>確認</h2>"+confirmTabsHTML(tab)+body+pager+
+  "<div class='actrow'><button class='act primary' id='listClose'>"+
+  (promptOpen?"閉じて選択に戻る":"閉じる")+"</button></div>");
+ const sheet=document.getElementById("listSheet");
+ document.getElementById("listClose").onclick=()=>
+  document.getElementById("listWrap").classList.remove("open");
+ sheet.querySelectorAll("[data-cf-tab]").forEach(b=>
+  b.onclick=()=>showConfirm(b.dataset.cfTab,0,graveOwner));
+ sheet.querySelectorAll("[data-page]").forEach(b=>
+  b.onclick=()=>showConfirm(tab,page+(+b.dataset.page),graveOwner));
+ sheet.querySelectorAll("[data-cf-grave-tab]").forEach(b=>
+  b.onclick=()=>showConfirm("grave",0,b.dataset.cfGraveTab));
+ sheet.querySelectorAll("[data-cf-grave-card]").forEach(b=>b.onclick=()=>{
+  const c=S[graveOwner].grave.find(x=>x.uid===+b.dataset.cfGraveCard);
+  if(c)showConfirmCard(byId(c.defId),
+   stateHTML([["場所",nameOf(graveOwner)+"の墓地"],
+    ["順番","上から"+(S[graveOwner].grave.length-S[graveOwner].grave.indexOf(c))+
+     "枚目（全"+S[graveOwner].grave.length+"枚）"]]),
+   ()=>showConfirm("grave",page,graveOwner));
+ });
+ sheet.querySelectorAll("[data-cf-creature]").forEach(b=>b.onclick=()=>{
+  const parts=b.dataset.cfCreature.split(":"),owner=parts[0];
+  const c=S[owner].zone.find(x=>x.uid===+parts[1]);
+  if(!c)return;
+  const def=byId(c.defId),rows=[
+   ["場所",nameOf(owner)+"のバトルゾーン"],
+   ["状態",(c.tapped?"タップ中":"アンタップ")+(c.sick?"・召喚酔い":"")],
+   ["パワー","基本"+def.power+" → 現在"+powerOf(owner,c)],
+   ["ブレイク","シールド"+breakCount(owner,c)+"枚"]];
+  if(c.stack.length)rows.push(["進化元",
+   c.stack.map(x=>byId(x.defId).name).join("、")+"（"+c.stack.length+"枚重なり）"]);
+  if(c.mods.length)rows.push(["一時効果",c.mods.map(modLabel).join("・")]);
+  showConfirmCard(def,stateHTML(rows),()=>showConfirm("board",0,graveOwner),
+   {kw:effKw(owner,c),text:creatureText(owner,c)});
+ });
+}
+function showConfirmCard(def,state,back,opts){
+ opts=opts||{};opts.stateHTML=state;
+ openList(detailHead(def,"",opts)+
+  "<div class='actrow'><button class='act' id='cfBack'>一覧に戻る</button>"+
+  "<button class='act primary' id='listClose'>"+
+  (promptOpen?"閉じて選択に戻る":"閉じる")+"</button></div>");
+ document.getElementById("cfBack").onclick=back;
+ document.getElementById("listClose").onclick=()=>
+  document.getElementById("listWrap").classList.remove("open");
+}
 function pileDetailHTML(kind,p,count,note){
  return '<div class="detailgrid"><div class="bigback cardback"><span class="bigcount">'+count+"枚</span></div>"+
   '<div class="dmain"><h2>'+nameOf(p)+"の"+kind+"</h2>"+
@@ -10837,20 +11156,22 @@ function manaHTML(p){
 function pileHTML(p,pre){
  const top=S[p].grave[S[p].grave.length-1];
  const topDef=top?byId(top.defId):null;
- /* ラベル札は出さない。誰の・手札何枚かだけ左のチップにまとめ、
-    山札・シールド・墓地・マナはカードの形と枚数バッジで示す */
+ /* 山札・シールド・墓地には名前ラベルを付け、バッジは枚数だけ。
+    誰の・手札何枚かは左のチップにまとめる */
  return (p===myKey
    ?'<button class="handchip" data-handlist="1" aria-label="あなたの手札'+S[p].hand.length+
      '枚の一覧を開く（多い時も1枚ずつ選べます）">'+nameOf(p)+"<b>手札"+S[p].hand.length+" ▸</b></button>"
    :'<span class="handchip">'+nameOf(p)+"<b>手札"+S[p].hand.length+"</b></span>")+
    '<button class="pile deckpile cardback" data-deck="'+p+'" aria-label="'+nameOf(p)+'の山札の詳細（残り'+S[p].deck.length+'枚）">'+
-   '<span class="countbadge">山'+S[p].deck.length+"</span></button>"+
+   '<span class="plabel">山札</span>'+
+   '<span class="countbadge">'+S[p].deck.length+"</span></button>"+
   '<span class="shieldwrap"><button class="shieldbtn" data-shields="'+p+'" aria-label="'+nameOf(p)+'のシールドの詳細（'+S[p].shields.length+'枚）">'+
+   '<span class="plabel">シールド</span>'+
    '<span class="shields" id="'+pre+'Shields">'+
    (S[p].shields.length
      ?S[p].shields.map(()=>'<span class="shieldcard cardback"></span>').join("")
      :'<span class="shieldcard empty">0</span>')+"</span>"+
-   '<span class="shieldcount">盾'+S[p].shields.length+"</span></button></span>"+
+   '<span class="shieldcount">'+S[p].shields.length+"</span></button></span>"+
    (topDef
      ? '<button class="pile gravepile civ-'+topDef.civ+'" data-grave="'+p+'" title="墓地：'+esc(topDef.name)+'（タップで一覧）" aria-label="'+nameOf(p)+'の墓地（捨て札'+S[p].grave.length+'枚）の一覧を開く">'+
        '<span class="glabel">墓地</span>'+
@@ -10859,8 +11180,8 @@ function pileHTML(p,pre){
         ?'<span class="gname" style="font-size:'+
          ([...topDef.name].length>=13?"6":[...topDef.name].length>=10?"6.5":"7.5")+'px">'+esc(topDef.name)+"</span>"
         :"")+
-       '<span class="countbadge">墓'+S[p].grave.length+"</span></button>"
-     : '<button class="pile gravepile empty" data-grave="'+p+'" aria-label="'+nameOf(p)+'の墓地（捨て札0枚）の一覧を開く"><span class="glabel">墓地</span><span class="countbadge">墓0</span></button>')+
+       '<span class="countbadge">'+S[p].grave.length+"</span></button>"
+     : '<button class="pile gravepile empty" data-grave="'+p+'" aria-label="'+nameOf(p)+'の墓地（捨て札0枚）の一覧を開く"><span class="glabel">墓地</span><span class="countbadge">0</span></button>')+
    '<button class="gauge" id="'+pre+'Gauge" data-gauge="'+p+'" aria-label="'+nameOf(p)+'のマナ一覧"><span>0/0</span></button>';
 }
 /* 内容が前回と同じなら innerHTML を作り直さない。
@@ -10877,6 +11198,7 @@ function setHTML(el,key,html){
 function render(){
  if(!S)return;
  document.getElementById("turnLabel").textContent="ターン"+S.turn;
+ renderFxBar();
  const phaseEl=document.getElementById("phaseLabel");
  phaseEl.textContent=S.over?"対戦終了":S.thinking?"CPU思考中":
    S.active===myKey?(S.charged?"②召喚／攻撃":S.mainActed?"②チャージ不可":"①マナチャージ可")
@@ -10901,8 +11223,13 @@ function render(){
       列の高さはCSSで固定（枚数で変わるとゾーン高さが揺れて
       モンスターの文字サイズまで変わってしまうため） */
    const mwBase=(p!==myKey?27:31)-(vh<600?5:vh<700?3:0);
-   const mw=total?Math.max(18,Math.min(mwBase,(vw-24)/total-4)):mwBase;
+   /* マナが多くても端が画面外に出ないよう、間隔と幅を割り切る。
+      細くなったら文明名の札を隠し、色とコストで判別する */
+   const mgap=total>=28?0:total>=16?1:total>=12?2:4;
+   manaEl.style.setProperty("--mgap",mgap+"px");
+   const mw=total?Math.max(8,Math.min(mwBase,(vw-10-(total-1)*mgap)/total)):mwBase;
    manaEl.style.setProperty("--mw",Math.round(mw)+"px");
+   manaEl.dataset.dense=mw<17?"1":"";
    const zoneEl=document.getElementById(pre+"Zone");
    setHTML(zoneEl,pre+"Zone",S[p].zone.map(c=>tokenHTML(p,c)).join(""));
    const n=S[p].zone.length;
@@ -10911,8 +11238,12 @@ function render(){
       幅は4px刻みに丸め、わずかな高さ変化で文字サイズが
       じわじわ変わらないようにする */
    const bwBase=p!==myKey?106:120;
-   const bwRaw=n?Math.max(42,Math.min(bwBase,(vw-18)/n-16)):bwBase;
-   const bw=Math.max(40,Math.floor(bwRaw/4)*4);
+   /* 7体以上でも端が画面外に出ないよう、間隔と幅を割り切る
+      （トークン幅は --bw+10px） */
+   const zgap=n>=11?0:n>=9?2:n>=7?3:6;
+   zoneEl.style.setProperty("--zgap",zgap+"px");
+   const bwRaw=n?Math.min(bwBase,(vw-10-(n-1)*zgap)/n-10):bwBase;
+   const bw=Math.max(18,Math.floor(bwRaw/2)*2);
    zoneEl.style.setProperty("--bw",Math.round(bw)+"px");
    zoneEl.style.setProperty("--bh",Math.round(bw*.78)+"px");
    zoneEl.style.setProperty("--mon",Math.round(bw*1.04)+"px");
@@ -11065,7 +11396,7 @@ function fitZones(){
    if(curBw<=maxBw)return;
    /* 4px刻みに丸める。1px単位だと高さの微変化のたびに
       文字サイズが変わって動いて見える */
-   const bw=Math.max(28,Math.floor(maxBw/4)*4);
+   const bw=Math.max(24,Math.floor(maxBw/4)*4);
    zoneEl.style.setProperty("--bw",bw+"px");
    zoneEl.style.setProperty("--bh",Math.floor(bw*.78)+"px");
    zoneEl.style.setProperty("--mon",Math.floor(bw*1.04)+"px");
@@ -12085,6 +12416,7 @@ document.getElementById("turnEnd").onclick=()=>{
  doAction({kind:"endTurn"});
 };
 document.getElementById("stepNow").onclick=()=>showLogHistory(0);
+document.getElementById("btnConfirm").onclick=()=>{if(S)showConfirm("board",0,myKey);};
 function restart(){
  if(pvpInRoom()){pvpRematchWish();return;}
  /* 演出・CPUターンの最中に作り直すと古い処理と混ざるため、その間は待ってもらう */
@@ -12131,7 +12463,7 @@ function guidePages(){
    row("マナ","チャージしたカードが並びます。右の丸は「使えるマナ／合計」です。支払いに使うとタップされて使用済みになります。")+
    row("バトルゾーン","中央のモンスターです。大きい数字はパワー、左上はコストです。攻撃できるモンスターはタップで攻撃先を選べます。長押しするとバーが伸び、「離すと詳細」になってから指を離すと名前・種族・効果の全文が見られます（指をずらすと取り消し）。")+
    row("手札","下のカードです。金色に光っているカードは今すぐ使えます。タップで詳細、長押しでそのまま召喚／使用できます（支払うマナは自動で選びます）。長押しはバーが満ちて「離すと召喚」になってから離すと実行され、指をずらせば取り消せます。手札が多い時は、指を横に滑らせて1枚ずつ拾うか、左下の「手札▸」から一覧で選べます。")+
-   row("TURN END と中央バー","右の金のボタンでターンを終えます。まだ攻撃や召喚が残っている時は、誤って終わらないよう「本当に終了？」と確認が出るので、もう一度押してください。中央バーには今起きたことが出て、タップすると履歴が見られます。対象選択の画面では「押して盤面を見る」を押している間だけ盤面を確認できます。")},
+   row("TURN END と中央バー","右の金のボタンでターンを終えます。まだ攻撃や召喚が残っている時は、誤って終わらないよう「本当に終了？」と確認が出るので、もう一度押してください。中央バーには今起きたことが出て、タップすると履歴が見られます。対象選択の画面でも「確認」から盤面・墓地・効果・メモ・ログを見返せて、閉じれば選択に戻れます。「押して盤面を見る」を押している間は盤面そのものも確認できます。かかっている全体効果は中央バーの上にチップで出続けます。")},
   {title:"ターンの流れ",html:
    row("1. ドローとアンタップ","ターン開始に1枚引き、自分のモンスターとマナが全部起きます（先攻1ターン目だけドローなし）。")+
    row("2. マナチャージ","手札を1枚マナに置きます。1ターンに1枚までで、召喚や攻撃の前にだけできます。")+
@@ -12145,7 +12477,7 @@ function guidePages(){
    row("ブロック","ブロッカーは、相手の攻撃を身代わりで受けられます。ブロックするかどうかは攻撃のたびに選べます。")+
    row("直接攻撃で勝ち","相手のシールドが0枚の時にプレイヤーへの攻撃が通れば勝ちです。逆に自分のシールドも守りましょう。")},
   {title:"メニューと便利な操作",html:
-   row("タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。自分の捨て札は右下の「墓地」をタップすると一覧で確認でき、対象選択の画面でも「墓地を見る」から確認できます。種族は詳細と図鑑で確認できます。")+
+   row("タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。自分の捨て札は右下の「墓地」をタップすると一覧で確認でき、対象選択の画面でも「確認」や「墓地」から確認できます。効果で見た相手の手札やシールドは「確認」のメモに残ります。種族は詳細と図鑑で確認できます。")+
    row("メニュー","タイトルの「CPU対戦」を押すとデッキ選択画面が出るので、あなたとCPUのデッキを選んでから「対戦開始」を押してください。デッキを長押しすると中身（40枚の内訳）が見られます。右上の☰からは、対人戦・ガイド・対戦記録・図鑑・デッキ選択・自由構築・テストモード・再戦・降参・CPUの強さ・音の設定が使えます。CPU対戦の途中はデッキを変えられず、変える時は対戦の終了か降参のあとに選び直します。")+
    row("デッキ自由構築","40枚・同名4枚までで組んで、"+DECK_SLOT_COUNT+"個のスロットに保存できます。図鑑と構築では、名前・種族・効果の言葉で全600種を検索できます。")+
    row("保存について",storageOK
@@ -13283,7 +13615,8 @@ function pvpSendSnapshot(){
  }
  PVP.snapshotWanted=false;
  const copy=JSON.parse(JSON.stringify(S));
- copy.log=(copy.log||[]).slice(-80).concat(["同期を回復した。"]);
+ copy.memo=[]; /* メモは自分が見た情報なので相手へ送らない */
+ copy.log=["同期を回復した。"]; /* ログにも見た手札・シールドが残るため送らない */
  copy.busy=false;copy.thinking=false;
  pvpSend({kind:"snapshot",state:copy,choiceSeq:PVP.choiceSeq,
   intentSeq:PVP.intentSeq,appliedIntentN:PVP.appliedIntentN,
@@ -13361,7 +13694,9 @@ function pvpApplySnapshot(msg){
     古い処理ループは queueGen の変化で止まる。 */
  PVP.queueGen++;PVP.processing=false;PVP.intentQueue=[];
  pvpAbortPrompts();
+ const keepMemo=S&&Array.isArray(S.memo)?S.memo:[];
  S=msg.state;
+ S.memo=keepMemo; /* 自分のメモは同期回復でも消さない */
  S.busy=false;S.thinking=false;
  PVP.choiceSeq=snapChoice;
  PVP.intentSeq=Math.max(msg.intentSeq||0,snapApplied);
