@@ -2095,6 +2095,21 @@ header{flex:none;height:40px}
 .decktabs .tabbtn small{font-size:11px;margin-top:1px}
 #deckStart{min-height:56px;font-size:17px}
 #deckStart small{font-size:11.5px}
+/* デッキ選択の長押し詳細。長押し中は金枠で効いていることを見せ、
+   詳細は見出し＋戻るボタンを上に貼り付けて一覧だけスクロールする */
+.deckpick{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.act.pressing{filter:brightness(1.18);outline:2px solid #ffe9a8;outline-offset:1px}
+.deckdetail-head{position:sticky;top:-10px;z-index:3;display:flex;align-items:flex-start;gap:8px;
+ margin:-10px -12px 8px;padding:10px 12px 8px;
+ background:linear-gradient(180deg,#1a2456,#0d1436);
+ border-bottom:1px solid var(--goldline)}
+.deckdetail-head .dhmain{flex:1;min-width:0}
+.deckdetail-head h2{margin:0;overflow-wrap:anywhere}
+.deckdetail-head .sub{margin:2px 0 0}
+.deckdetail-back{flex:none;min-height:42px;padding:6px 14px}
+@media (max-height:700px){
+ .deckdetail-head{top:-8px;margin-top:-8px;padding-top:8px}
+}
 
 /* 先攻・後攻コイントス */
 #coinWrap{position:fixed;inset:0;z-index:70;display:none;place-items:center;
@@ -9501,11 +9516,19 @@ function handLongPress(cardInst){
  quickPlayHand(cardInst,false);
 }
 /* 長押し判定。render() のたびに結線し直しても二重に付かないよう
-   要素ごとに1回だけ付ける（中身は dataset から毎回引き直す） */
-let suppressClickUntil=0;
-function bindLongPress(el,onLong,onTap){
- el.onclick=()=>{if(Date.now()<suppressClickUntil)return;onTap();};
- el._onLong=onLong;
+   要素ごとに1回だけ付ける（中身は dataset から毎回引き直す）。
+   opts.contextMenu の時は右クリック／メニューキーでも長押し扱いに
+   する（デッキ選択の詳細用。手札・盤面では誤爆するので使わない） */
+/* 長押し成立直後の指を離した時のクリックだけを1回抑制する。
+   時間窓で抑制すると、詳細から戻ってすぐのタップまで食ってしまう
+   ので、フラグ方式にして次の押し始め／キー操作で必ず解除する */
+let suppressNextClick=false;
+function bindLongPress(el,onLong,onTap,opts){
+ el.onclick=()=>{
+  if(suppressNextClick){suppressNextClick=false;return;}
+  onTap();
+ };
+ el._onLong=onLong;el._lpOpts=opts;
  if(el.dataset.lpBound)return;
  el.dataset.lpBound="1";
  let timer=null,startX=0,startY=0;
@@ -9514,12 +9537,13 @@ function bindLongPress(el,onLong,onTap){
   timer=null;el.classList.remove("pressing");
  };
  el.addEventListener("pointerdown",e=>{
+  suppressNextClick=false; /* 新しい押し始めは前の長押しの残りではない */
   if(e.button!=null&&e.button>0)return;
   startX=e.clientX;startY=e.clientY;
   el.classList.add("pressing");
   timer=setTimeout(()=>{
    timer=null;el.classList.remove("pressing");
-   suppressClickUntil=Date.now()+600;
+   suppressNextClick=true;
    if(navigator.vibrate)try{navigator.vibrate(12);}catch(err){}
    if(el._onLong)el._onLong();
   },450);
@@ -9529,7 +9553,16 @@ function bindLongPress(el,onLong,onTap){
  });
  ["pointerup","pointercancel","pointerleave"].forEach(ev=>
   el.addEventListener(ev,cancel));
- el.addEventListener("contextmenu",e=>e.preventDefault());
+ el.addEventListener("keydown",e=>{
+  if(e.key==="Enter"||e.key===" ")suppressNextClick=false;
+ });
+ el.addEventListener("contextmenu",e=>{
+  e.preventDefault();
+  if(el._lpOpts&&el._lpOpts.contextMenu){
+   suppressNextClick=true;
+   if(el._onLong)el._onLong();
+  }
+ });
 }
 function handCardTap(cardInst){
  if(promptOpen||!S[myKey].hand.includes(cardInst))return;
@@ -10489,9 +10522,93 @@ function startCpuMatch(){
  closeDetail();
  newGame();
 }
+/* コスト分布の棒グラフ（構築の保存画面とデッキ詳細で共通） */
+function costCurveHTML(ids){
+ const curve=[0,0,0,0,0,0,0,0];
+ ids.forEach(id=>{const d=byId(id);if(d)curve[Math.min(7,Math.max(0,d.cost-1))]++;});
+ const maxCurve=Math.max(1,Math.max.apply(null,curve));
+ return "<div class='curve'>"+curve.map((n,i)=>
+  "<div class='col'><small>"+n+"</small><div class='bar' style='height:"+
+  Math.max(2,Math.round(n/maxCurve*26))+"px'></div><small>"+(i===7?"8+":i+1)+"</small></div>").join("")+"</div>";
+}
+/* デッキ選択画面でデッキを長押しした時の詳細。
+   文明内訳・コスト分布・40枚の内訳（枚数付き）を出し、カードを
+   タップすれば効果全文まで見られる。戻ると元の選択画面（タブ・
+   ページそのまま）へ帰る。ランダム流行デッキは中身が対戦ごとに
+   変わるので、候補12種を出して各デッキの詳細へ進める形にする
+   （特定の1つをそのデッキの中身のように見せない） */
+function showDeckDetail(key,onBack,restoreScroll,backLabel){
+ const deck=DECKS[key];
+ if(!deck){onBack();return;}
+ let body="";
+ if(key==="random"){
+  body="<div class='sub'>対戦ごとに、次の"+PRESET_DECK_KEYS.length+
+   "種からランダムに1つが選ばれます。デッキをタップすると、そのデッキの中身が見られます。</div>"+
+   "<div class='grid2'>"+PRESET_DECK_KEYS.map(k=>
+    '<button class="act deckpick" data-deck-detail="'+k+'" aria-label="'+
+    esc(DECKS[k].name)+'の詳細を見る">'+esc(DECKS[k].name)+
+    "<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("")+"</div>";
+ }else{
+  const custom=/^custom(\d+)$/.exec(key);
+  const ids=(custom&&!savedDecks[+custom[1]])?[]:
+   deck.recipe().filter(id=>byId(id));
+  if(!ids.length){
+   body="<div class='emptyresult'>このスロットにはまだデッキが保存されていません。</div>";
+  }else{
+   const counts=deckCounts(ids),cc=deckCivCounts(ids);
+   const civOrder=Object.keys(CIV);
+   const distinct=Object.keys(counts).map(id=>byId(id)).sort((a,b)=>
+    civOrder.indexOf(a.civ)-civOrder.indexOf(b.civ)||a.cost-b.cost||
+    a.name.localeCompare(b.name,"ja"));
+   const creatures=ids.filter(id=>byId(id).type==="creature").length;
+   const triggers=ids.filter(id=>byId(id).kw&&byId(id).kw.sTrigger).length;
+   const avg=(ids.reduce((sum,id)=>sum+byId(id).cost,0)/ids.length).toFixed(1);
+   body="<div class='deckstat'><span class='full'>"+ids.length+"枚・"+distinct.length+"種</span>"+
+    civOrder.filter(civ=>cc[civ]).map(civ=>"<span><span class='civdot' style='background:"+
+     CIV[civ].c+"'></span>"+CIV[civ].n+"文明 "+cc[civ]+"</span>").join("")+"</div>"+
+    "<div class='deckstat'><span>クリーチャー "+creatures+"</span><span>呪文 "+
+    (ids.length-creatures)+"</span><span>S・トリガー "+triggers+
+    "</span><span>平均コスト "+avg+"</span></div>"+
+    "<h3>コスト分布</h3>"+costCurveHTML(ids)+
+    "<h3>カード一覧</h3><div class='sub'>カードをタップすると効果の全文が見られます。</div>"+
+    "<div class='tilegrid'>"+distinct.map(c=>
+     '<button class="tile" data-deck-card="'+c.id+'" data-deck-count="'+counts[c.id]+
+     '" aria-label="'+esc(c.name)+"（"+counts[c.id]+'枚）タップでカード詳細">'+
+     '<span class="gthumb civ-'+c.civ+'">'+civMarkHTML(c,"thumb")+"</span>"+
+     "<span class='tmain'><b>"+esc(c.name)+"</b><small>コスト"+c.cost+"・"+CIV[c.civ].n+"文明・"+
+     (c.type==="creature"?esc(c.race):"呪文")+"<br>"+
+     (c.type==="creature"?"パワー"+c.power+"・":"")+(c.set?c.set+"・"+c.rarity:"テストカード")+
+     "</small></span><span class='tmark'>×"+counts[c.id]+"</span></button>").join("")+"</div>";
+  }
+ }
+ openList("<div class='deckdetail-head'><div class='dhmain'><h2>"+esc(deck.name)+"</h2>"+
+  "<div class='sub'>"+esc(deck.sub)+"</div></div>"+
+  "<button class='act deckdetail-back' id='deckDetailBack' aria-label='"+
+  esc(backLabel||"デッキ選択に戻る")+"'>‹ 戻る</button></div>"+body);
+ const sheet=document.getElementById("listSheet");
+ sheet.scrollTop=restoreScroll||0;
+ document.getElementById("deckDetailBack").onclick=onBack;
+ sheet.querySelectorAll("[data-deck-detail]").forEach(b=>b.onclick=()=>{
+  const y=sheet.scrollTop;
+  showDeckDetail(b.dataset.deckDetail,
+   ()=>showDeckDetail(key,onBack,y,backLabel),0,
+   "「"+deck.name+"」に戻る");
+ });
+ sheet.querySelectorAll("[data-deck-card]").forEach(b=>b.onclick=()=>{
+  const y=sheet.scrollTop,def=byId(b.dataset.deckCard);
+  if(!def)return;
+  openList(detailHead(def," / 「"+esc(deck.name)+"」に"+b.dataset.deckCount+"枚")+
+   "<div class='actrow'><button class='act' id='backDeckDetail'>「"+
+   esc(deck.name)+"」に戻る</button></div>");
+  sheet.scrollTop=0;
+  document.getElementById("backDeckDetail").onclick=
+   ()=>showDeckDetail(key,onBack,y,backLabel);
+ });
+}
 /* CPU対戦のデッキ選択画面。タイトルの「CPU対戦」を押した時と、
    メニューの「デッキ選択」から開く。デッキをタップしてもすぐには始まらず、
    あなたとCPUの両方を選んでから「対戦開始」で始まる。
+   デッキの長押しでは中身の詳細が見られる（選択は変わらない）。
    閉じればタイトル（または終了後の盤面）に戻り、対戦は始まらない */
 function showDecks(side,page){
  if(pvpInRoom()){showPvpDecks(0);return;}
@@ -10502,10 +10619,12 @@ function showDecks(side,page){
  const per=6,pages=Math.max(1,Math.ceil(keys.length/per));
  page=Math.min(page,pages-1);
  const btns=keys.slice(page*per,page*per+per).map(k=>
-   '<button class="act'+(current===k?" primary":"")+'" data-deck="'+k+'" aria-pressed="'+(current===k)+'">'+
+   '<button class="act deckpick'+(current===k?" primary":"")+'" data-deck="'+k+
+   '" aria-pressed="'+(current===k)+'" aria-label="'+esc(DECKS[k].name)+
+   '（タップで選択、長押しで詳細）" title="長押しで詳細">'+
    (current===k?"✓ ":"")+esc(DECKS[k].name)+"<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("");
  openList("<h2>"+(titleOpen?"CPU対戦":"デッキ選択")+"</h2>"+
-  "<div class='sub'>あなたとCPUのデッキを選んで、「対戦開始」を押してください。</div>"+
+  "<div class='sub'>あなたとCPUのデッキを選んで、「対戦開始」を押してください。デッキを長押しすると中身が見られます。</div>"+
   "<div class='tabrow decktabs'>"+
   '<button class="tabbtn'+(side==="me"?" on":"")+'" data-deck-side="me" aria-pressed="'+(side==="me")+'">あなたのデッキ<small>'+esc(DECKS[deckMe].name)+"</small></button>"+
   '<button class="tabbtn'+(side==="cpu"?" on":"")+'" data-deck-side="cpu" aria-pressed="'+(side==="cpu")+'">CPUのデッキ<small>'+esc(DECKS[deckCpu].name)+"</small></button></div>"+
@@ -10524,11 +10643,13 @@ function showDecks(side,page){
  document.querySelectorAll("[data-slot-copy]").forEach(b=>b.onclick=()=>copySlotCode(+b.dataset.slotCopy));
  document.querySelectorAll("[data-deck-side]").forEach(b=>b.onclick=()=>showDecks(b.dataset.deckSide,page));
  bindPager(d=>showDecks(side,page+d));
- document.querySelectorAll("[data-deck]").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("[data-deck]").forEach(b=>bindLongPress(b,
+  ()=>showDeckDetail(b.dataset.deck,()=>showDecks(side,page)),
+  ()=>{
    if(deckChangeBlocked())return; /* 対戦中はここへ来ないはずだが念のため */
    if(side==="me")deckMe=b.dataset.deck;else deckCpu=b.dataset.deck;
    showDecks(side,page); /* 選ぶだけでは始めず、もう片方も選べるように画面に残る */
- });
+  },{contextMenu:true}));
 }
 
 /* ---------- デッキ自由構築 ---------- */
@@ -10678,14 +10799,9 @@ function showBuilder(){
    }
    html+="<div id='bResults'>"+builderResultsHTML()+"</div>";
  }else{
-   const curve=[0,0,0,0,0,0,0,0];
-   ids.forEach(id=>{const d=byId(id);curve[Math.min(7,d.cost-1)]++;});
-   const maxCurve=Math.max(1,Math.max.apply(null,curve));
    html+="<div class='sub'>デッキ名</div>"+
      "<input class='nameinput' id='bName' aria-label='デッキ名' maxlength='24' value='"+esc(builder.name)+"'>"+
-     "<h3>コスト分布</h3><div class='curve'>"+curve.map((n,i)=>
-       "<div class='col'><small>"+n+"</small><div class='bar' style='height:"+
-       Math.max(2,Math.round(n/maxCurve*26))+"px'></div><small>"+(i===7?"8+":i+1)+"</small></div>").join("")+"</div>"+
+     "<h3>コスト分布</h3>"+costCurveHTML(ids)+
      "<div class='grid2'>"+
      "<button class='act primary' id='bSave' "+(ids.length===40?"":"disabled")+">スロット"+(builder.slot+1)+"に保存"+
        "<small>"+(ids.length===40?"40枚そろっています":"40枚ちょうどで保存できます（今"+ids.length+"枚）")+"</small></button>"+
@@ -11156,7 +11272,7 @@ function guidePages(){
    row("直接攻撃で勝ち","相手のシールドが0枚の時にプレイヤーへの攻撃が通れば勝ちです。逆に自分のシールドも守りましょう。")},
   {title:"メニューと便利な操作",html:
    row("タップで詳細","モンスター・手札・マナ・山札・墓地・シールドは、全部タップすると中身や効果の全文が見られます。種族は詳細と図鑑で確認できます。")+
-   row("メニュー","タイトルの「CPU対戦」を押すとデッキ選択画面が出るので、あなたとCPUのデッキを選んでから「対戦開始」を押してください。右上の☰からは、対人戦・ガイド・対戦記録・図鑑・デッキ選択・自由構築・テストモード・再戦・降参・CPUの強さ・音の設定が使えます。CPU対戦の途中はデッキを変えられず、変える時は対戦の終了か降参のあとに選び直します。")+
+   row("メニュー","タイトルの「CPU対戦」を押すとデッキ選択画面が出るので、あなたとCPUのデッキを選んでから「対戦開始」を押してください。デッキを長押しすると中身（40枚の内訳）が見られます。右上の☰からは、対人戦・ガイド・対戦記録・図鑑・デッキ選択・自由構築・テストモード・再戦・降参・CPUの強さ・音の設定が使えます。CPU対戦の途中はデッキを変えられず、変える時は対戦の終了か降参のあとに選び直します。")+
    row("デッキ自由構築","40枚・同名4枚までで組んで、"+DECK_SLOT_COUNT+"個のスロットに保存できます。図鑑と構築では、名前・種族・効果の言葉で全600種を検索できます。")+
    row("保存について",storageOK
      ?"自作デッキはこの端末に保存され、画面を閉じても残ります。デッキコードを使えば別の端末へも持ち出せます。"
@@ -11879,11 +11995,13 @@ function showPvpDecks(page){
  const per=6,pages=Math.max(1,Math.ceil(keys.length/per));
  page=Math.min(page,pages-1);
  const btns=keys.slice(page*per,page*per+per).map(k=>
-  '<button class="act'+(PVP.deckKey===k?" primary":"")+'" data-pvp-deck="'+k+'">'+
+  '<button class="act deckpick'+(PVP.deckKey===k?" primary":"")+'" data-pvp-deck="'+k+
+  '" aria-pressed="'+(PVP.deckKey===k)+'" aria-label="'+esc(DECKS[k].name)+
+  '（タップで選択、長押しで詳細）" title="長押しで詳細">'+
   (PVP.deckKey===k?"✓ ":"")+esc(DECKS[k].name)+
   "<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("");
  openList("<h2>対人戦のデッキ選択</h2><div class='sub'>保存デッキ・構築デッキ・既定デッキから選べます。"+
-  "文明が対戦ごとに変わるデッキは、準備OKの時点で決まります。</div>"+
+  "文明が対戦ごとに変わるデッキは、準備OKの時点で決まります。デッキを長押しすると中身が見られます。</div>"+
   "<div class='grid2'>"+btns+"</div>"+pagerHTML(page,pages,keys.length,"種")+
   "<div class='grid2' style='margin-top:8px'>"+
   "<button class='act' id='pvpOpenBuilder'>デッキを自由構築する<small>DM-01〜DM-08から40枚を組んで保存</small></button>"+
@@ -11891,14 +12009,16 @@ function showPvpDecks(page){
  document.getElementById("pvpBackLobby").onclick=showPvpLobby;
  document.getElementById("pvpOpenBuilder").onclick=()=>openBuilder(0);
  bindPager(d=>showPvpDecks(page+d));
- document.querySelectorAll("[data-pvp-deck]").forEach(b=>b.onclick=()=>{
-  PVP.deckKey=b.dataset.pvpDeck;
-  PVP.myDeckName=DECKS[PVP.deckKey].name;
-  if(PVP.myReady)pvpSetReady(false);
-  else if(PVP.isHost)pvpSendLobby();
-  else pvpSend({kind:"deckName",deckName:PVP.myDeckName});
-  showPvpLobby();
- });
+ document.querySelectorAll("[data-pvp-deck]").forEach(b=>bindLongPress(b,
+  ()=>showDeckDetail(b.dataset.pvpDeck,()=>showPvpDecks(page)),
+  ()=>{
+   PVP.deckKey=b.dataset.pvpDeck;
+   PVP.myDeckName=DECKS[PVP.deckKey].name;
+   if(PVP.myReady)pvpSetReady(false);
+   else if(PVP.isHost)pvpSendLobby();
+   else pvpSend({kind:"deckName",deckName:PVP.myDeckName});
+   showPvpLobby();
+  },{contextMenu:true}));
 }
 function pvpValidDeckIds(ids){
  if(!Array.isArray(ids)||ids.length!==40)return null;
