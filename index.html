@@ -2268,124 +2268,122 @@ header{flex:none;height:40px}
 #hand[data-dense="2"] .card:last-child .bot{width:100%;justify-content:space-between}
 
 /* ================================================================
-   S・トリガー発動演出（C案：A＋B）
-   割れたシールドが中央で砕けて光が走り、その光の中から
-   カードが大きく現れて名前が光る。全体の長さは --trigms
-   （JS側で演出速度に合わせて設定）で、各部品はその割合で動く。
+   S・トリガー発動演出（C案：A＋B）ドット絵版
+   シールドは16×20ドットのピクセル画（JSのpixelShieldSVG）で、
+   限定色＋ディザ陰影＋ギザギザのひびで描き、6つの破片に
+   分かれてカクカク飛ぶ。光の筋・帯・暗転も四角と縞で作り、
+   ぼかしグラデーションは使わない。全体の長さは --trigms。
    ================================================================ */
 .trigfx{position:absolute;inset:0;pointer-events:none;z-index:5;font-family:var(--font)}
+/* 暗転は市松ディザ */
 .trigfx-dim{position:absolute;inset:0;opacity:0;
- background:radial-gradient(ellipse 88% 62% at 50% 44%,rgba(4,7,28,.18),rgba(3,5,20,.78) 78%);
- animation:trigDim var(--trigms) ease-out forwards}
+ background:repeating-conic-gradient(rgba(3,5,20,.82) 0% 25%,rgba(3,5,20,.68) 0% 50%);
+ background-size:10px 10px;
+ animation:trigDim var(--trigms) steps(6,end) forwards}
 @keyframes trigDim{0%{opacity:0}16%{opacity:1}84%{opacity:1}100%{opacity:0}}
-/* 放射する光の筋。シールドが砕けた瞬間に広がって回る */
+/* 放射する光の筋。四角い棒を放射状に並べたピクセル画（JS生成） */
 .trigfx-rays{position:absolute;left:50%;top:44%;width:min(150vmin,760px);aspect-ratio:1;
- transform:translate(-50%,-50%) scale(.25) rotate(0deg);opacity:0;border-radius:50%;
- background:repeating-conic-gradient(from 0deg,
-  rgba(255,233,168,.5) 0deg 5deg,transparent 5deg 16deg,
-  color-mix(in srgb,var(--trigc,#f5c542) 55%,transparent) 16deg 20deg,transparent 20deg 32deg);
- -webkit-mask-image:radial-gradient(circle,#000 0 34%,transparent 68%);
- mask-image:radial-gradient(circle,#000 0 34%,transparent 68%);
- animation:trigRays var(--trigms) ease-out forwards}
+ transform:translate(-50%,-50%) scale(.25);opacity:0;
+ animation:trigRays var(--trigms) steps(14,end) forwards}
+.trigfx-rays svg{width:100%;height:100%;display:block}
 @keyframes trigRays{0%,24%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(0deg)}
  38%{opacity:.95}
- 72%{opacity:.55;transform:translate(-50%,-50%) scale(1) rotate(38deg)}
- 100%{opacity:0;transform:translate(-50%,-50%) scale(1.12) rotate(52deg)}}
-/* 横に走る光の帯 */
-.trigfx-sweep{position:absolute;left:-30%;right:-30%;top:44%;height:14px;margin-top:-7px;opacity:0;
- background:linear-gradient(90deg,transparent,#fff6d8 22%,var(--trigc,#f5c542) 50%,#fff6d8 78%,transparent);
- box-shadow:0 0 26px 8px color-mix(in srgb,var(--trigc,#f5c542) 65%,transparent);
+ 72%{opacity:.55;transform:translate(-50%,-50%) scale(1) rotate(24deg)}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.12) rotate(36deg)}}
+/* 横に走る光の帯。縞模様＋段付きの影 */
+.trigfx-sweep{position:absolute;left:-30%;right:-30%;top:44%;height:12px;margin-top:-6px;opacity:0;
+ background:repeating-linear-gradient(90deg,#fff6d8 0 16px,var(--trigc,#f5c542) 16px 32px);
+ box-shadow:0 7px 0 color-mix(in srgb,var(--trigc,#f5c542) 45%,transparent),
+  0 -7px 0 rgba(255,246,216,.35);
  transform:rotate(-7deg) scaleX(.2);
- animation:trigSweep var(--trigms) ease-out forwards}
+ animation:trigSweep var(--trigms) steps(10,end) forwards}
 @keyframes trigSweep{0%,26%{opacity:0;transform:rotate(-7deg) scaleX(.2)}
  34%{opacity:1}
  52%{opacity:0;transform:rotate(-7deg) scaleX(1.15)}
  100%{opacity:0;transform:rotate(-7deg) scaleX(1.15)}}
-/* シールド本体：6つの破片に分かれて飛ぶ */
-.trigfx-shield{position:absolute;left:50%;top:44%;width:min(44vw,186px);aspect-ratio:.8;
- transform:translate(-50%,-50%);animation:trigShieldIn var(--trigms) ease-out forwards}
-@keyframes trigShieldIn{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}
- 14%{opacity:1;transform:translate(-50%,-50%) scale(.96)}
- 20%{transform:translate(-51.5%,-50%) scale(1) rotate(-1.6deg)}
- 25%{transform:translate(-48.5%,-50%) scale(1.02) rotate(1.6deg)}
+/* シールド本体：ドット絵SVG。影もぼかさず段付き */
+.trigfx-shield{position:absolute;left:50%;top:44%;width:min(46vw,192px);aspect-ratio:.8;
+ transform:translate(-50%,-50%);
+ filter:drop-shadow(7px 7px 0 rgba(3,8,34,.55));
+ animation:trigShieldIn var(--trigms) steps(10,end) forwards}
+@keyframes trigShieldIn{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}
+ 14%{opacity:1;transform:translate(-50%,-50%) scale(.94)}
+ 20%{transform:translate(calc(-50% - 5px),-50%) scale(1) rotate(-2deg)}
+ 25%{transform:translate(calc(-50% + 5px),-50%) scale(1.03) rotate(2deg)}
  30%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-.trigfx-shard{position:absolute;inset:0;
- background:linear-gradient(165deg,#bdeaff 0%,#4db2f5 42%,#1663c4 78%,#0b3f8f 100%);
- filter:drop-shadow(0 6px 14px rgba(3,8,34,.65));
- animation:trigShard var(--trigms) cubic-bezier(.16,.7,.3,1) forwards}
-.trigfx-shard::after{content:"";position:absolute;inset:0;
- background:linear-gradient(115deg,rgba(255,255,255,.75),transparent 42%)}
-@keyframes trigShard{0%,29%{transform:translate(0,0) rotate(0deg);opacity:1;filter:brightness(1)}
- 33%{filter:brightness(2.6)}
- 58%,100%{transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.72);opacity:0;filter:brightness(1.7)}}
-.trigfx-shard.s1{clip-path:polygon(8% 0,50% 0,50% 38%,26% 30%,4% 34%);--sx:-128px;--sy:-96px;--sr:-64deg}
-.trigfx-shard.s2{clip-path:polygon(50% 0,92% 0,96% 34%,72% 28%,50% 38%);--sx:132px;--sy:-88px;--sr:58deg}
-.trigfx-shard.s3{clip-path:polygon(4% 34%,26% 30%,50% 38%,44% 68%,12% 66%);--sx:-148px;--sy:16px;--sr:-38deg}
-.trigfx-shard.s4{clip-path:polygon(50% 38%,72% 28%,96% 34%,88% 66%,56% 68%);--sx:150px;--sy:24px;--sr:44deg}
-.trigfx-shard.s5{clip-path:polygon(12% 66%,44% 68%,50% 100%,30% 90%);--sx:-84px;--sy:118px;--sr:52deg}
-.trigfx-shard.s6{clip-path:polygon(44% 68%,56% 68%,88% 66%,70% 90%,50% 100%);--sx:92px;--sy:122px;--sr:-56deg}
-/* ひび：砕ける直前に白く光る */
-.trigfx-cracks{position:absolute;inset:0;opacity:0;animation:trigCracks var(--trigms) linear forwards}
-.trigfx-cracks svg{width:100%;height:100%;overflow:visible}
-.trigfx-cracks polyline{fill:none;stroke:#fff;stroke-width:3;stroke-linejoin:round;
- filter:drop-shadow(0 0 5px #bdeaff)}
-@keyframes trigCracks{0%,17%{opacity:0}24%{opacity:1}32%,100%{opacity:0}}
-.trigfx-gem{position:absolute;left:50%;top:44%;width:26px;height:26px;margin:-13px 0 0 -13px;
- background:linear-gradient(145deg,#fff6d8,#f5c542 58%,#b8860b);transform:rotate(45deg);
- box-shadow:0 0 18px 5px rgba(245,197,66,.75);
- animation:trigGem var(--trigms) ease-out forwards}
-@keyframes trigGem{0%,26%{opacity:0;transform:rotate(45deg) scale(.4)}
- 33%{opacity:1;transform:rotate(45deg) scale(1.5)}
- 52%,100%{opacity:0;transform:rotate(225deg) scale(2.6)}}
+.pxshield{width:100%;height:100%;display:block;overflow:visible}
+/* 破片：ギザギザの境界で6つに分かれて飛ぶ（移動量はドット単位） */
+.pxshard{transform-box:fill-box;transform-origin:center}
+.trigfx-shield .pxshard{animation:trigShard var(--trigms) steps(9,end) forwards}
+@keyframes trigShard{0%,29%{transform:translate(0,0) rotate(0deg);opacity:1}
+ 33%{filter:brightness(2.4)}
+ 58%,100%{transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.8);opacity:0}}
+.pxshard.s1{--sx:-8px;--sy:-6px;--sr:-38deg}
+.pxshard.s2{--sx:8.5px;--sy:-5.5px;--sr:34deg}
+.pxshard.s3{--sx:-9.5px;--sy:.5px;--sr:-24deg}
+.pxshard.s4{--sx:9.5px;--sy:1px;--sr:26deg}
+.pxshard.s5{--sx:-6px;--sy:7.5px;--sr:32deg}
+.pxshard.s6{--sx:6.5px;--sy:8px;--sr:-34deg}
+/* ひび：破片の境界に沿った白いドットの列。砕ける直前に光る */
+.pxcracks{opacity:0}
+.trigfx-shield .pxcracks{animation:trigCracks var(--trigms) steps(2,end) forwards}
+@keyframes trigCracks{0%,17%{opacity:0}24%,30%{opacity:1}34%,100%{opacity:0}}
+/* 中央の金ダイヤ：階段状の輪郭＋白いドットのハイライト */
+.trigfx-gem{position:absolute;left:50%;top:44%;width:30px;height:30px;margin:-15px 0 0 -15px;
+ background:#f5c542;
+ clip-path:polygon(50% 0,62% 12%,75% 25%,88% 38%,100% 50%,88% 62%,75% 75%,62% 88%,50% 100%,
+  38% 88%,25% 75%,12% 62%,0 50%,12% 38%,25% 25%,38% 12%);
+ filter:drop-shadow(4px 4px 0 rgba(122,82,0,.8));
+ animation:trigGem var(--trigms) steps(8,end) forwards}
+.trigfx-gem::after{content:"";position:absolute;left:32%;top:24%;width:22%;height:22%;
+ background:#fff6d8}
+@keyframes trigGem{0%,26%{opacity:0;transform:scale(.4)}
+ 33%{opacity:1;transform:scale(1.5)}
+ 52%,100%{opacity:0;transform:rotate(90deg) scale(2.4)}}
 /* 大きく現れるカード */
 .trigfx-stage{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);
  width:min(70vw,258px,42dvh);text-align:center;
- animation:trigStage var(--trigms) cubic-bezier(.16,1.25,.3,1) forwards}
+ animation:trigStage var(--trigms) steps(9,end) forwards}
 @keyframes trigStage{0%,34%{opacity:0;transform:translate(-50%,-38%) scale(.55) rotate(-4deg)}
  50%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(1deg)}
  60%{transform:translate(-50%,-50%) scale(1) rotate(0deg)}
  88%{opacity:1;transform:translate(-50%,-50%) scale(1)}
  100%{opacity:0;transform:translate(-50%,-56%) scale(1.03)}}
 .trigfx-label{font-size:clamp(24px,7.4vw,34px);font-weight:900;letter-spacing:.06em;color:#fff;
- text-shadow:0 0 16px var(--trigc,#f5c542),0 0 34px rgba(245,197,66,.8),0 3px 0 rgba(0,0,0,.6);
- animation:trigLabel var(--trigms) ease-out forwards}
+ text-shadow:3px 3px 0 #7a5200,6px 6px 0 rgba(3,5,20,.65);
+ animation:trigLabel var(--trigms) steps(6,end) forwards}
 @keyframes trigLabel{0%,38%{opacity:0;transform:scale(1.7)}
  50%{opacity:1;transform:scale(.96)}
  58%,100%{opacity:1;transform:scale(1)}}
-.trigfx-who{display:inline-block;margin:3px 0 8px;padding:1px 12px;border-radius:999px;
- background:rgba(7,10,32,.88);border:1px solid var(--goldline);color:#ffe9a8;
+.trigfx-who{display:inline-block;margin:3px 0 8px;padding:1px 12px;border-radius:2px;
+ background:rgba(7,10,32,.92);border:2px solid var(--goldline);color:#ffe9a8;
  font-size:12.5px;font-weight:800;letter-spacing:.08em}
-.trigfx-card{position:relative;border:3px solid var(--goldbright);border-radius:10px;overflow:hidden;
- background:linear-gradient(170deg,var(--c1,#ffe9a8),var(--c2,#8a6420));
- box-shadow:0 0 0 2px rgba(4,6,24,.9),0 0 34px 6px color-mix(in srgb,var(--trigc,#f5c542) 62%,transparent),
-  0 18px 38px rgba(2,4,18,.75);padding:8px 8px 9px}
-.trigfx-card::after{content:"";position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.55) 47%,transparent 62%);
- transform:translateX(-130%);animation:trigCardShine var(--trigms) ease-out forwards}
+.trigfx-card{position:relative;border:3px solid var(--goldbright);border-radius:3px;overflow:hidden;
+ background:linear-gradient(180deg,var(--c1,#ffe9a8) 0 58%,var(--c2,#8a6420) 58% 100%);
+ box-shadow:0 0 0 2px rgba(4,6,24,.9),
+  0 0 0 6px color-mix(in srgb,var(--trigc,#f5c542) 45%,transparent),
+  9px 9px 0 rgba(2,4,18,.6);padding:8px 8px 9px}
+/* 光沢も縞が横切る形に */
+.trigfx-card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 10px,transparent 10px 22px);
+ transform:translateX(-130%);animation:trigCardShine var(--trigms) steps(8,end) forwards}
 @keyframes trigCardShine{0%,52%{transform:translateX(-130%)}
  78%,100%{transform:translateX(130%)}}
-.trigfx-art{position:relative;height:min(168px,25dvh);border:2px solid rgba(4,6,24,.75);border-radius:6px;
- overflow:hidden;background:linear-gradient(180deg,var(--sky1,#fff6d8),var(--sky2,#e9b93c))}
+.trigfx-art{position:relative;height:min(168px,25dvh);border:2px solid rgba(4,6,24,.75);border-radius:2px;
+ overflow:hidden;background:linear-gradient(180deg,var(--sky1,#fff6d8) 0 55%,var(--sky2,#e9b93c) 55% 100%)}
 .trigfx-art .artimg{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;
- filter:drop-shadow(0 5px 8px rgba(4,8,34,.5))}
+ filter:drop-shadow(4px 4px 0 rgba(4,8,34,.45))}
 .trigfx-art .noart{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:2px}
 .trigfx-nameplate{display:flex;align-items:center;gap:7px;margin-top:8px;padding:5px 8px;
- background:rgba(6,9,30,.92);border:1px solid var(--goldline);border-radius:6px;text-align:left}
-.trigfx-cost{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;
- background:radial-gradient(circle at 35% 30%,#fff6d8,#f5c542 62%,#a87408);color:#241a02;
- font-size:16px;font-weight:900;box-shadow:inset 0 0 0 2px rgba(90,60,0,.55)}
+ background:rgba(6,9,30,.94);border:2px solid var(--goldline);border-radius:2px;text-align:left}
+.trigfx-cost{flex:none;width:30px;height:30px;display:grid;place-items:center;
+ background:#f5c542;color:#241a02;
+ clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);
+ font-size:16px;font-weight:900}
 .trigfx-name{flex:1;min-width:0;font-size:19px;font-weight:900;line-height:1.25;color:#fff;
- overflow-wrap:anywhere;
- background:linear-gradient(100deg,#fff 30%,#ffe98a 47%,#fff 58%,#ffd94d 72%,#fff 88%);
- background-size:240% 100%;background-position:115% 0;
- -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
- filter:drop-shadow(0 0 7px color-mix(in srgb,var(--trigc,#f5c542) 85%,transparent))
-  drop-shadow(0 2px 2px rgba(0,0,0,.85));
- animation:trigNameShine var(--trigms) ease-out forwards}
+ overflow-wrap:anywhere;text-shadow:2px 2px 0 rgba(0,0,0,.85)}
 .trigfx-name.long{font-size:15.5px}
-@keyframes trigNameShine{0%,50%{background-position:115% 0}
- 82%,100%{background-position:-45% 0}}
-.trigfx-meta{margin-top:6px;padding:3px 6px;border-radius:5px;background:rgba(6,9,30,.78);
+.trigfx-meta{margin-top:6px;padding:3px 6px;border-radius:2px;background:rgba(6,9,30,.85);
  color:#f3e3b3;font-size:12px;font-weight:800;letter-spacing:.04em}
 @media (max-height:600px){
  .trigfx-stage{width:min(64vw,224px,40dvh)}
@@ -2393,6 +2391,23 @@ header{flex:none;height:40px}
  .trigfx-label{font-size:23px}
  .trigfx-name{font-size:16.5px}.trigfx-name.long{font-size:14px}
 }
+/* 通常のシールドブレイク（盤面のシールド列で割れるゴースト）も
+   同じドット絵シールドがひび割れて破片に分かれる */
+.ghost.shieldghost{background:none;border:none;border-radius:0;
+ filter:drop-shadow(4px 4px 0 rgba(3,8,34,.5));
+ animation:shieldGhostShake calc(.68s*var(--fxmult)) steps(8,end) forwards}
+@keyframes shieldGhostShake{0%{transform:translate(0,0) scale(.7);opacity:0}
+ 18%{transform:translate(-3px,0) scale(1.08);opacity:1}
+ 30%{transform:translate(3px,0) scale(1.08)}
+ 42%{transform:translate(-2px,1px) scale(1.05)}
+ 55%,84%{transform:translate(0,0) scale(1.05);opacity:1}
+ 100%{transform:translate(0,0) scale(1.05);opacity:0}}
+.ghost.shieldghost .pxshard{animation:ghostShard calc(.68s*var(--fxmult)) steps(8,end) forwards}
+@keyframes ghostShard{0%,38%{transform:translate(0,0) rotate(0deg);opacity:1}
+ 46%{filter:brightness(2.4)}
+ 88%,100%{transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.8);opacity:0}}
+.ghost.shieldghost .pxcracks{animation:ghostCracks calc(.68s*var(--fxmult)) steps(2,end) forwards}
+@keyframes ghostCracks{0%,20%{opacity:0}30%,44%{opacity:1}52%,100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -4394,6 +4409,55 @@ function hideBanner(){
 /* S・トリガー発動演出（C案）：中央でシールドが砕けて光が走り、
    その光の中からカードが大きく現れて名前が光る。
    盤面タップで早送りでき、終わるまで効果の解決を待たせる */
+/* ドット絵シールド（16×20）。限定色＋ディザ陰影で描き、
+   ギザギザの境界で6つの破片に分かれる。S・トリガー演出と
+   通常ブレイクのゴーストで共用する */
+const PXSHIELD_MAP=[
+ ".OOOOOOOOOOOOOO.","OWWLLCLCCCCBCBBO","OWLLLLCCCCCCBBBO","OLLLLCCCCCCBBBBO",
+ "OLLLCCCCCCBBBBDO","OLLCCCCgGBBBBDDO","OLCCCCggGGBBDDDO","OCCCCCgGGGBDBDDO",
+ "OCCCCggGGGGBDDDO","OCCCCGGGGGGDDDDO","OCCCBBGGGGDDDDNO","OCCBBBGGGGDDDNNO",
+ "OCBBBBBGGDDDNNNO","OBBBBBBDDDDNNNNO","OCBBBBDDDDNDNNNO","OBBBBDDDDDDNNNNO",
+ ".OBBDDDDDDNNNNO.","..OODDDDDNNNOO..","....OODDNNOO....","......OOOO......"];
+const PXSHIELD_PAL={O:"#0a1e4e",W:"#ffffff",L:"#bdeaff",C:"#57c8ff",B:"#2f8fe8",
+ D:"#1663c4",N:"#0b3f8f",G:"#f5c542",g:"#ffe98a"};
+const PX_COLJ=[0,0,-1,-1,0,0,1,1,0,0,-1,-1,0,0,0,0,0,0,0,0];
+const PX_ROWJ=[0,0,1,1,0,0,-1,-1,0,0,1,1,0,0,-1,-1];
+function pxShieldSector(x,y){
+ const col=x<8+PX_COLJ[y]?0:1;
+ const row=y<7+PX_ROWJ[x]?0:(y<13+PX_ROWJ[(x+5)%16]?1:2);
+ return row*2+col;
+}
+function pixelShieldSVG(){
+ const shards=[[],[],[],[],[],[]],cracks=[];
+ for(let y=0;y<20;y++)for(let x=0;x<16;x++){
+  const ch=PXSHIELD_MAP[y][x];
+  if(ch===".")continue;
+  shards[pxShieldSector(x,y)].push('<rect x="'+x+'" y="'+y+
+   '" width="1.02" height="1.02" fill="'+PXSHIELD_PAL[ch]+'"/>');
+  /* 破片の境界に沿う白いひびドット */
+  const crack=(x<15&&PXSHIELD_MAP[y][x+1]!=="."&&
+    pxShieldSector(x+1,y)!==pxShieldSector(x,y))||
+   (y<19&&PXSHIELD_MAP[y+1][x]!=="."&&
+    pxShieldSector(x,y+1)!==pxShieldSector(x,y));
+  if(crack)cracks.push('<rect x="'+x+'" y="'+y+
+   '" width="1.02" height="1.02" fill="#ffffff"/>');
+ }
+ return '<svg class="pxshield" viewBox="0 0 16 20" shape-rendering="crispEdges" aria-hidden="true">'+
+  shards.map((r,i)=>'<g class="pxshard s'+(i+1)+'">'+r.join("")+"</g>").join("")+
+  '<g class="pxcracks">'+cracks.join("")+"</g></svg>";
+}
+/* 放射する光の筋。四角い棒＋先端の四角で作るドット絵バースト */
+function pixelRaysSVG(){
+ let s="";
+ for(let i=0;i<12;i++){
+  const ang=i*30,len=i%2?33:46,wid=i%2?2.4:3.6;
+  const fill=i%2?"var(--trigc,#f5c542)":"#ffe98a";
+  s+='<g transform="rotate('+ang+' 50 50)" style="fill:'+fill+'">'+
+   '<rect x="'+(50-wid/2)+'" y="'+(50-len)+'" width="'+wid+'" height="'+len+'"/>'+
+   '<rect x="'+(50-wid)+'" y="'+(46-len)+'" width="'+(wid*2)+'" height="'+(wid*2)+'"/></g>';
+ }
+ return '<svg viewBox="0 0 100 100" shape-rendering="crispEdges" aria-hidden="true">'+s+"</svg>";
+}
 let trigFxToken=0;
 async function fxTriggerShow(def,owner){
  const fx=document.getElementById("fx");
@@ -4412,16 +4476,9 @@ async function fxTriggerShow(def,owner){
  el.style.setProperty("--trigms",ms+"ms");
  el.style.setProperty("--trigc",CIV[def.civ].c);
  el.innerHTML=
-  '<div class="trigfx-dim"></div><div class="trigfx-rays"></div>'+
-  '<div class="trigfx-shield">'+
-   '<span class="trigfx-shard s1"></span><span class="trigfx-shard s2"></span>'+
-   '<span class="trigfx-shard s3"></span><span class="trigfx-shard s4"></span>'+
-   '<span class="trigfx-shard s5"></span><span class="trigfx-shard s6"></span>'+
-   '<span class="trigfx-cracks"><svg viewBox="0 0 100 125" preserveAspectRatio="none">'+
-    '<polyline points="50,0 50,47 33,40 4,42"/><polyline points="50,47 72,35 96,42"/>'+
-    '<polyline points="50,47 44,85 12,82"/><polyline points="50,47 56,85 88,82"/>'+
-    '<polyline points="44,85 50,125"/><polyline points="56,85 50,125"/></svg></span>'+
-  '</div><div class="trigfx-gem"></div><div class="trigfx-sweep"></div>'+
+  '<div class="trigfx-dim"></div><div class="trigfx-rays">'+pixelRaysSVG()+'</div>'+
+  '<div class="trigfx-shield">'+pixelShieldSVG()+'</div>'+
+  '<div class="trigfx-gem"></div><div class="trigfx-sweep"></div>'+
   '<div class="trigfx-stage"><div class="trigfx-label">S・トリガー！</div>'+
    '<div class="trigfx-who">'+esc(nameOf(owner))+'のシールドから</div>'+
    '<div class="trigfx-card civ-'+def.civ+'">'+
@@ -4435,8 +4492,9 @@ async function fxTriggerShow(def,owner){
  const reveal=setTimeout(()=>{
    if(token!==trigFxToken)return;
    fxFlash(CIV[def.civ].c);se("trigger");
-   particlesAt(window.innerWidth/2,window.innerHeight*.44,CIV[def.civ].c,24);
-   particlesAt(window.innerWidth/2,window.innerHeight*.44,"#ffe98a",14);
+   particlesAt(window.innerWidth/2,window.innerHeight*.44,CIV[def.civ].c,18);
+   particlesAt(window.innerWidth/2,window.innerHeight*.44,"#ffe98a",12);
+   particlesAt(window.innerWidth/2,window.innerHeight*.44,"#57c8ff",16);
  },Math.round(ms*.36));
  try{
    /* wait() は演出速度の倍率を掛けるので、実時間 ms になるよう割り戻す */
@@ -4544,9 +4602,18 @@ function ghostAt(rect,what){
  const g=document.createElement("div");g.className="ghost";
  const def=byId(what);
  if(def){g.classList.add("civ-"+def.civ);g.innerHTML=civMarkHTML(def,"ghost");g.style.height=Math.max(rect.height,64)+"px";}
- else if(what==="shield"){g.classList.add("shieldghost");g.style.height=rect.height+"px";}
+ else if(what==="shield"){
+  /* ドット絵シールドをシールド列の中心に大きく出して砕く */
+  g.classList.add("shieldghost");g.innerHTML=pixelShieldSVG();
+  const h=Math.max(rect.height*2.3,72);
+  g.style.height=h+"px";g.style.width=(h*.8)+"px";
+  g.style.left=(rect.left+rect.width/2-h*.4)+"px";
+  g.style.top=(rect.top+rect.height/2-h/2)+"px";
+ }
  else g.textContent=what;
- g.style.left=rect.left+"px";g.style.top=rect.top+"px";g.style.width=rect.width+"px";
+ if(what!=="shield"){
+  g.style.left=rect.left+"px";g.style.top=rect.top+"px";g.style.width=rect.width+"px";
+ }
  fx.appendChild(g);setTimeout(()=>g.remove(),720*fxMult());
 }
 function fxArrow(fromEl,toEl){
@@ -8246,7 +8313,8 @@ async function attackMain(p,attacker,target){ // target: null=プレイヤー, c
  setStep(kwName+"「"+def.name+"」が"+nameOf(o)+"のシールドを"+n+"枚ブレイク！（残り"+(S[o].shields.length-n)+"枚）");
  const shieldEl=document.getElementById(o===myKey?"myShields":"oppShields");
  if(shieldEl){const r=shieldEl.getBoundingClientRect();ghostAt(r,"shield");
-   particlesAt(r.left+r.width/2,r.top+r.height/2,"#ffe98a",22);}
+   particlesAt(r.left+r.width/2,r.top+r.height/2,"#ffe98a",16);
+   particlesAt(r.left+r.width/2,r.top+r.height/2,"#57c8ff",16);}
  fxBanner(kwName,"シールド "+n+"枚ブレイク","#f5c542",900);
  shakeApp();se("shield");render();await wait(760);
  /* 複数枚のシールドは同時に手札へ加わり、S・トリガーは
