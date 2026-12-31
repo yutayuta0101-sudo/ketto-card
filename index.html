@@ -2010,65 +2010,104 @@ header{flex:none;height:40px}
   repeating-linear-gradient(0deg,rgba(90,170,255,.2) 0 2px,transparent 2px 30px),
   linear-gradient(180deg,transparent,rgba(10,45,130,.55));
  transform:perspective(320px) rotateX(58deg);transform-origin:50% 100%}
-.tcircle{position:absolute;left:50%;top:3.5%;width:min(330px,86vw);aspect-ratio:1;z-index:0;pointer-events:none;
- transform:translateX(-50%);border:2px dashed rgba(90,170,255,.4);border-radius:50%;
- box-shadow:inset 0 0 0 14px rgba(20,60,160,.12),inset 0 0 0 16px rgba(90,170,255,.25);
+.tcircle{position:absolute;left:50%;top:16%;width:min(310px,82vw);aspect-ratio:1;z-index:0;pointer-events:none;
+ transform:translateX(-50%);border:2px dashed rgba(90,170,255,.35);border-radius:50%;
+ box-shadow:inset 0 0 0 14px rgba(20,60,160,.1),inset 0 0 0 16px rgba(90,170,255,.2);
  animation:tcircleSpin 46s linear infinite}
 @keyframes tcircleSpin{to{transform:translateX(-50%) rotate(360deg)}}
-.tmon{position:absolute;z-index:1;pointer-events:none;aspect-ratio:1;
- filter:drop-shadow(0 0 13px var(--tglow,rgba(90,170,255,.5))) drop-shadow(4px 6px 0 rgba(1,4,26,.55));
+/* 代表モンスター5体は枠内に収めて横一列に並べる（端で切らない）。
+   中央の闇を大きく・高く、両端を低くして山なりにする */
+.tstage{position:relative;width:min(392px,100%);margin-top:clamp(2px,1dvh,10px);
+ display:flex;align-items:flex-end;justify-content:center}
+.tstage::after{content:"";position:absolute;left:6%;right:6%;bottom:-4px;height:26px;border-radius:50%;
+ background:radial-gradient(ellipse at 50% 50%,rgba(90,170,255,.4),rgba(20,60,160,.12) 62%,transparent 75%);
+ pointer-events:none}
+.tmon{position:relative;flex:none;pointer-events:none;aspect-ratio:1;margin:0 -2.4%;
+ filter:drop-shadow(0 0 11px var(--tglow,rgba(90,170,255,.5))) drop-shadow(3px 5px 0 rgba(1,4,26,.55));
  animation:tmonFloat 3.4s ease-in-out infinite alternate}
 .tmon .artimg{width:100%;height:100%;image-rendering:pixelated}
-@keyframes tmonFloat{from{transform:translateY(0)}to{transform:translateY(-7px)}}
-.tmon-light{--tglow:rgba(245,197,66,.6);width:min(218px,47vw);left:-13%;top:20%}
-.tmon-fire{--tglow:rgba(255,110,50,.65);width:min(208px,45vw);right:-14%;top:22.5%;animation-delay:.7s}
-.tmon-dark{--tglow:rgba(170,110,255,.65);width:min(178px,39vw);right:-15%;top:50%;animation-delay:1.2s}
-.tmon-nature{--tglow:rgba(90,230,120,.55);width:min(196px,43vw);left:-15%;bottom:5.5%;animation-delay:.4s}
-.tmon-water{--tglow:rgba(80,200,255,.65);width:min(196px,43vw);right:-16%;bottom:.5%;animation-delay:1s}
-.title-inner{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;align-items:center;
- padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-.tlogo{margin:2px 0 0;font-family:var(--font);font-weight:400;line-height:1.04;white-space:nowrap;
- font-size:clamp(50px,15.8vw,78px);letter-spacing:.01em;text-align:center}
+@keyframes tmonFloat{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+.tmon-light{--tglow:rgba(245,197,66,.6);width:23.5%;z-index:1}
+.tmon-water{--tglow:rgba(80,200,255,.65);width:24.5%;z-index:2;padding-bottom:10px;animation-delay:.5s}
+.tmon-dark{--tglow:rgba(170,110,255,.7);width:29%;z-index:3;padding-bottom:18px;animation-delay:1s}
+.tmon-fire{--tglow:rgba(255,110,50,.65);width:24.5%;z-index:2;padding-bottom:10px;animation-delay:.7s}
+.tmon-nature{--tglow:rgba(90,230,120,.55);width:23.5%;z-index:1;animation-delay:.3s}
+.title-inner{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+ padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.tlogo{margin:0;font-family:var(--font);font-weight:400;line-height:1.04;white-space:nowrap;
+ font-size:clamp(46px,14.6vw,68px);letter-spacing:.01em;text-align:center}
 .tlogo .tlogo-a,.tlogo .tlogo-b{-webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(3px 3px 0 #160a00) drop-shadow(-2px -2px 0 rgba(10,6,0,.85)) drop-shadow(0 0 15px rgba(255,160,40,.45))}
 .tlogo .tlogo-a{background-image:linear-gradient(180deg,#fff3b0 4%,#ffd94d 34%,#ff8a1e 68%,#d63c00)}
 .tlogo .tlogo-b{background-image:linear-gradient(180deg,#eaf8ff 4%,#8fe3ff 34%,#1e9bff 68%,#0047c8);
  filter:drop-shadow(3px 3px 0 #000d2e) drop-shadow(-2px -2px 0 rgba(0,8,40,.85)) drop-shadow(0 0 15px rgba(60,180,255,.55))}
-.tsub{margin-top:10px;padding:6px 30px;white-space:nowrap;font-size:clamp(17px,5.4vw,23px);line-height:1.25;
+.tsub{margin-top:8px;padding:5px 28px;white-space:nowrap;font-size:clamp(16px,5vw,21px);line-height:1.25;
  color:#bfe9ff;background:linear-gradient(180deg,#0a2a72,#041544);
  border:3px solid #d9a514;
  clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);
  box-shadow:0 0 16px rgba(245,197,66,.35);text-shadow:2px 2px 0 #01041a}
 .tsub b{color:#ffd94d;font-weight:400}
-.tmenu{margin-top:auto;padding-top:clamp(14px,2.6dvh,26px);display:flex;flex-direction:column;align-items:center;
- gap:clamp(9px,1.7dvh,15px);width:100%}
-.tbtn{position:relative;display:flex;align-items:center;justify-content:center;width:min(308px,66vw);
- height:clamp(55px,8.4dvh,68px);padding:6px 16px;text-align:center;white-space:nowrap;
- font-family:var(--font);font-size:clamp(20px,6.1vw,28px);line-height:1.15;color:#fff;
+/* いま選んでいるデッキとCPUの強さ。対戦前に一目で分かるようにする */
+.tstatus{margin-top:clamp(8px,1.6dvh,14px);max-width:100%;padding:6px 16px;text-align:center;
+ font-size:12.5px;line-height:1.5;color:#cfe2ff;overflow-wrap:anywhere;
+ background:rgba(4,16,60,.72);border:1.5px solid rgba(140,170,255,.4);border-radius:16px;
+ text-shadow:1px 1px 0 #01041a}
+.tstatus b{color:#ffd94d;font-weight:400}
+.tmenu{margin-top:clamp(10px,2dvh,18px);display:flex;flex-direction:column;align-items:stretch;
+ gap:clamp(8px,1.4dvh,12px);width:min(368px,100%)}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.4dvh,12px)}
+.tbtn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ width:100%;min-height:clamp(58px,8.6dvh,68px);padding:7px 10px;text-align:center;white-space:nowrap;
+ font-family:var(--font);font-size:clamp(20px,5.9vw,26px);line-height:1.15;color:#fff;
  background:linear-gradient(180deg,#0d347f,#041a52 58%,#02103a);
- border:3px solid #d9a514;border-radius:7px;cursor:pointer;
- box-shadow:inset 0 0 0 2px #01041a,inset 0 0 0 4px rgba(245,197,66,.5),
-  inset 0 10px 16px rgba(90,170,255,.28),0 5px 0 rgba(1,4,26,.8),0 10px 20px rgba(1,4,26,.55);
+ border:3px solid #d9a514;border-radius:9px;cursor:pointer;
+ box-shadow:inset 0 0 0 2px #01041a,inset 0 0 0 4px rgba(245,197,66,.45),
+  inset 0 10px 16px rgba(90,170,255,.25),0 5px 0 rgba(1,4,26,.8),0 10px 20px rgba(1,4,26,.5);
  text-shadow:2px 2px 0 #01041a}
-.tbtn:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #01041a,inset 0 0 0 4px rgba(245,197,66,.5),
- inset 0 10px 16px rgba(90,170,255,.28),0 2px 0 rgba(1,4,26,.8)}
+.tbtn small{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+ font-size:11.5px;font-weight:700;color:#a9c8ff;text-shadow:1px 1px 0 #01041a}
+.tbtn:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #01041a,inset 0 0 0 4px rgba(245,197,66,.45),
+ inset 0 10px 16px rgba(90,170,255,.25),0 2px 0 rgba(1,4,26,.8)}
 .tbtn:focus-visible{outline:3px solid #57c8ff;outline-offset:3px}
-.tbtn.primary{border-color:#ffe9a8;
- box-shadow:inset 0 0 0 2px #01041a,inset 0 0 0 4px rgba(255,233,168,.75),
-  inset 0 10px 18px rgba(120,200,255,.4),0 5px 0 rgba(1,4,26,.8),0 0 22px rgba(245,197,66,.45)}
+/* 主ボタンだけ金色にして、最初に押す場所を迷わせない */
+.tbtn.primary{min-height:clamp(68px,10dvh,80px);font-size:clamp(26px,7.4vw,33px);color:#3d2700;
+ background:linear-gradient(180deg,#ffe9a8,#f5c542 55%,#e08a00);border-color:#fff3cf;
+ box-shadow:inset 0 0 0 2px rgba(61,39,0,.55),inset 0 0 0 4px rgba(255,243,207,.8),
+  inset 0 10px 18px rgba(255,255,255,.45),0 5px 0 rgba(61,39,0,.85),0 0 24px rgba(245,197,66,.5);
+ text-shadow:1px 1px 0 rgba(255,243,207,.8)}
+.tbtn.primary small{color:#6b4a00;text-shadow:none}
+.tgrid .tbtn{min-height:clamp(60px,8.8dvh,70px);font-size:clamp(18px,5.2vw,22px)}
 .tbtn .tbadge{position:absolute;top:-11px;right:6px;padding:2px 9px;font-size:13px;line-height:1.3;color:#3d2700;
  background:linear-gradient(180deg,#ffe9a8,#f5c542);border:2px solid #fff3cf;border-radius:999px;
  text-shadow:none;box-shadow:0 3px 8px rgba(1,4,26,.6)}
-@media (max-height:680px){
+.tsound{padding-top:clamp(10px,2dvh,16px);display:flex;gap:8px;justify-content:center}
+.tsound button{min-height:38px;padding:5px 16px;border-radius:999px;cursor:pointer;
+ font-family:var(--font);font-size:14px;color:#cfe2ff;background:rgba(4,16,60,.72);
+ border:1.5px solid rgba(140,170,255,.45);text-shadow:1px 1px 0 #01041a}
+.tsound button[aria-pressed="false"]{color:#7d8fb8;border-color:rgba(140,170,255,.22)}
+.tsound button:focus-visible{outline:3px solid #57c8ff;outline-offset:2px}
+@media (max-height:700px){
  .title-inner{padding-top:calc(10px + env(safe-area-inset-top,0px))}
- .tlogo{font-size:clamp(42px,13.5vw,60px)}
- .tsub{margin-top:7px;padding:4px 24px;font-size:clamp(15px,4.8vw,19px)}
- .tmenu{gap:8px}
- .tbtn{height:52px;font-size:clamp(18px,5.6vw,24px)}
+ .tlogo{font-size:clamp(40px,12.8vw,56px)}
+ .tsub{margin-top:6px;padding:4px 24px;font-size:clamp(15px,4.6vw,19px)}
+ .tstage{width:min(330px,92%)}
+ .tstatus{margin-top:7px;font-size:12px}
+ .tmenu{gap:8px;margin-top:9px}
+ .tgrid{gap:8px}
+ .tbtn{min-height:50px;font-size:clamp(18px,5.4vw,23px)}
+ .tbtn.primary{min-height:58px;font-size:clamp(24px,6.8vw,30px)}
+ .tgrid .tbtn{min-height:52px}
+ .tsound{padding-top:8px}
+ .tsound button{min-height:34px}
 }
-@media (max-height:540px){
- .tlogo{font-size:40px}
- .tmenu{gap:6px}.tbtn{height:46px}
+@media (max-height:560px){
+ .tlogo{font-size:38px}
+ .tstage{width:min(270px,80%)}
+ .tstatus{display:none}
+ .tbtn{min-height:46px}
+ .tbtn.primary{min-height:52px}
+ .tgrid .tbtn{min-height:48px}
+ .tbtn small{display:none}
 }
 @media (prefers-reduced-motion:reduce){.tmon,.tcircle{animation:none}}
 #goTitleBtn{width:100%;margin-top:8px}
@@ -2643,21 +2682,31 @@ header .hbtn{min-height:34px}
 
  <div id="titleWrap" class="open" role="dialog" aria-label="タイトル画面">
   <div class="tcircle" aria-hidden="true"></div>
-  <div class="tmon tmon-light" data-title-art="e5L01" aria-hidden="true"></div>
-  <div class="tmon tmon-fire" data-title-art="e5F01" aria-hidden="true"></div>
-  <div class="tmon tmon-dark" data-title-art="e4D01" aria-hidden="true"></div>
-  <div class="tmon tmon-nature" data-title-art="dmN01" aria-hidden="true"></div>
-  <div class="tmon tmon-water" data-title-art="e5W01" aria-hidden="true"></div>
   <div class="title-inner">
    <h1 class="tlogo"><span class="tlogo-a">決闘の</span><span class="tlogo-b">達人</span></h1>
    <div class="tsub">DM-01〜08 <b>全600種</b></div>
+   <div class="tstage" aria-hidden="true">
+    <div class="tmon tmon-light" data-title-art="e5L01"></div>
+    <div class="tmon tmon-water" data-title-art="e5W01"></div>
+    <div class="tmon tmon-dark" data-title-art="e4D01"></div>
+    <div class="tmon tmon-fire" data-title-art="e5F01"></div>
+    <div class="tmon tmon-nature" data-title-art="dmN01"></div>
+   </div>
+   <div class="tstatus" id="tStatus"></div>
    <nav class="tmenu" aria-label="タイトルメニュー">
-    <button type="button" class="tbtn primary" id="tCpu">CPU対戦</button>
-    <button type="button" class="tbtn" id="tPvp">友達と対人戦</button>
-    <button type="button" class="tbtn" id="tBuilder">デッキ構築</button>
-    <button type="button" class="tbtn" id="tDex">図鑑</button>
-    <button type="button" class="tbtn" id="tGuide">遊び方</button>
+    <button type="button" class="tbtn primary" id="tCpu">CPU対戦<small>デッキを選んで対戦開始</small></button>
+    <button type="button" class="tbtn" id="tPvp">友達と対人戦<small>部屋コードでリアルタイム対戦</small></button>
+    <div class="tgrid">
+     <button type="button" class="tbtn" id="tBuilder">デッキ構築<small>40枚を組んで保存</small></button>
+     <button type="button" class="tbtn" id="tDex">図鑑<small>DM-01〜08 全600種</small></button>
+     <button type="button" class="tbtn" id="tRecords">対戦記録<small id="tRecordsSub">勝敗・連勝を見る</small></button>
+     <button type="button" class="tbtn" id="tGuide">遊び方<small>画面の見方と流れ</small></button>
+    </div>
    </nav>
+   <div class="tsound">
+    <button type="button" id="tSound" aria-pressed="true">効果音 ON</button>
+    <button type="button" id="tBgm" aria-pressed="true">BGM ON</button>
+   </div>
   </div>
  </div>
 </div>
@@ -12489,9 +12538,9 @@ function guidePages(){
    row("デッキは各自のもの","保存デッキ・自由構築したデッキ・既定デッキから選べます（テストカードデッキは使えません）。ロビーで構築して「保存して対人戦で使う」を押すと、そのまま対人戦デッキになります。先攻・後攻はコイントスで決まります。")+
    row("見えない情報","相手の手札とシールドの中身は見えません。相手の番は操作できず、相手の行動は中央バーとログで追えます。ブロック宣言やS・トリガー、効果の対象選択は、決める側にだけ選択画面が出ます。")+
    row("再戦・降参・切断","勝敗画面の「もう一度対戦」を両者が押すと、同じ部屋で再戦できます。デッキを変えたい時は勝敗画面の「部屋ロビーへ」から選び直せます。対戦中にロビーへ戻る場合は降参扱いで負けと記録が付きます。降参は☰メニューの確認画面からで、相手の接続が切れた時は60秒待ってから切断勝ちになります。切れた側が60秒以内に戻れば、届かなかった操作は自動で再送されてそのまま続けられます。")+
-   row("記録は別々","対人戦の勝敗はCPU対戦の記録と分けて残ります。☰メニューの「対戦記録」の「対人戦履歴」で見られます。")},
+   row("記録は別々","対人戦の勝敗はCPU対戦の記録と分けて残ります。タイトル／☰メニューの「対戦記録」の「対人戦履歴」で見られます。")},
   {title:"対戦記録と友達への共有",html:
-   row("対戦記録","対戦が終わると、勝敗・使ったデッキ・CPUの強さ・ターン数が自動で残ります。☰メニューの「対戦記録」で通算勝率・連勝・デッキ別成績が見られます（テストモード使用時は残りません）。")+
+   row("対戦記録","対戦が終わると、勝敗・使ったデッキ・CPUの強さ・ターン数が自動で残ります。タイトル／☰メニューの「対戦記録」で通算勝率・連勝・デッキ別成績が見られます（テストモード使用時は残りません）。")+
    row("結果をコピー","勝敗画面の「結果をコピー」を押すと、勝敗・デッキ名・ターン数がテキストでコピーされます。LINEなどに貼り付けて友達に送れます。")+
    row("デッキコード","組んだデッキは「友達に送る」でLINEなどへそのまま送れます。もらった人は、届いた文章ごと貼り付けるだけで復元して、同じデッキで遊べます。")+
    row("友達と遊ぶ準備","☰メニューの「友達と対人戦」で部屋コードを伝えて、そのまま対戦できます。自作デッキは"+DECK_SLOT_COUNT+"スロットまで保存でき、デッキコードで友達と交換もできます。")},
@@ -14061,9 +14110,24 @@ function syncTitleInert(){
    if(el)el.inert=titleOpen;
  });
 }
+/* タイトルに戻るたび、いまのデッキ・CPUの強さ・記録・音の設定を
+   最新の状態にそろえる（対戦や設定の変更を反映する） */
+function syncTitle(){
+ const st=document.getElementById("tStatus");
+ if(st)st.innerHTML="<b>"+esc(DECKS[deckMe].name)+"</b> × <b>"+
+  esc(DECKS[deckCpu].name)+"</b>（CPU："+diffLabel(difficulty)+"）";
+ const sub=document.getElementById("tRecordsSub");
+ if(sub)sub.textContent=statsLine()||pvpStatsLine()||"勝敗・連勝を見る";
+ const snd=document.getElementById("tSound"),bgm=document.getElementById("tBgm");
+ if(snd){snd.textContent="効果音 "+(soundOn?"ON":"OFF");snd.setAttribute("aria-pressed",String(soundOn));}
+ if(bgm){bgm.textContent="BGM "+(bgmOn?"ON":"OFF");bgm.setAttribute("aria-pressed",String(bgmOn));}
+ const badge=document.querySelector("#tGuide .tbadge");
+ if(badge&&guideSeen)badge.remove();
+}
 function showTitle(){
  if(pvpInRoom())return; /* 部屋にいる間はタイトルに戻らない */
  titleOpen=true;
+ syncTitle();
  document.getElementById("titleWrap").classList.add("open");
  syncTitleInert();
 }
@@ -14088,7 +14152,20 @@ document.getElementById("tCpu").onclick=()=>{
 document.getElementById("tPvp").onclick=()=>showPvpEntry();
 document.getElementById("tBuilder").onclick=()=>openBuilder(0);
 document.getElementById("tDex").onclick=()=>showDex("DM-08","light",0);
+document.getElementById("tRecords").onclick=()=>showRecords(0,"history");
 document.getElementById("tGuide").onclick=()=>showGuide(0,false);
+document.getElementById("tSound").onclick=()=>{
+ soundOn=!soundOn;savePrefs();
+ if(soundOn){ensureAudio();se("turn");}
+ syncTitle();
+};
+document.getElementById("tBgm").onclick=()=>{
+ bgmOn=!bgmOn;saveBgmSettings();
+ if(bgmOn){ensureAudio();bgmStart(false);}
+ else{bgmStop(true);bgmCutJingle();}
+ syncTitle();
+};
+syncTitle();
 document.getElementById("goTitleBtn").onclick=()=>{
  document.getElementById("gameover").classList.remove("open");
  if(pvpInRoom())pvpLeaveRoom(false); /* 対戦終了後は部屋を出てタイトルへ */
