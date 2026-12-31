@@ -2480,6 +2480,112 @@ header{flex:none;height:40px}
 @keyframes ghostCracks{0%,20%{opacity:0}30%,44%{opacity:1}52%,100%{opacity:0}}
 
 /* ================================================================
+   SRカットイン演出：スーパーレアを出した時、文明色の斜め帯が
+   画面を横切って絵と名前を大きく見せる。自分の召喚は左から、
+   相手の召喚は右から入り、向きでどちらのSRか分かる。
+   ドット絵版の流儀で steps() のカクカクした動き＋段付き影。
+   全体の長さは --cutms（JS側で演出速度を反映）。
+   ================================================================ */
+.srcut{position:absolute;inset:0;pointer-events:none;z-index:6;font-family:var(--font);
+ background:none} /* 文明クラスのグラデーション背景を全面に付けない */
+.srcut-dim{position:absolute;inset:0;opacity:0;
+ background:repeating-conic-gradient(rgba(3,5,20,.62) 0% 25%,rgba(3,5,20,.46) 0% 50%);
+ background-size:10px 10px;
+ animation:srcutDim var(--cutms) steps(6,end) forwards}
+@keyframes srcutDim{0%{opacity:0}14%{opacity:1}82%{opacity:1}100%{opacity:0}}
+.srcut-band{position:absolute;left:-14%;right:-14%;top:50%;height:min(38dvh,330px);
+ transform:translateY(-50%) rotate(-6deg);overflow:hidden;
+ background:linear-gradient(100deg,var(--deep,#2a2a3a) 0 52%,var(--c2,#8a6420) 52% 100%);
+ border-top:4px solid var(--goldbright);border-bottom:4px solid var(--goldbright);
+ box-shadow:0 0 0 3px rgba(4,6,24,.85),0 14px 0 rgba(2,4,18,.45);
+ animation:srcutBand var(--cutms) steps(12,end) forwards}
+.srcut.opp .srcut-band{background:linear-gradient(260deg,var(--deep,#2a2a3a) 0 52%,var(--c2,#8a6420) 52% 100%);
+ animation-name:srcutBandOpp}
+@keyframes srcutBand{0%{transform:translate(-112%,-50%) rotate(-6deg)}
+ 16%{transform:translate(0,-50%) rotate(-6deg)}
+ 80%{transform:translate(0,-50%) rotate(-6deg)}
+ 100%{transform:translate(112%,-50%) rotate(-6deg)}}
+@keyframes srcutBandOpp{0%{transform:translate(112%,-50%) rotate(-6deg)}
+ 16%{transform:translate(0,-50%) rotate(-6deg)}
+ 80%{transform:translate(0,-50%) rotate(-6deg)}
+ 100%{transform:translate(-112%,-50%) rotate(-6deg)}}
+/* 集中線のかわりの速度線：白い縞が帯の中を走る */
+.srcut-lines{position:absolute;top:0;bottom:0;left:-30%;width:160%;opacity:.34;
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.30) 0 16px,transparent 16px 56px);
+ animation:srcutLines var(--cutms) steps(16,end) forwards}
+.srcut.opp .srcut-lines{animation-name:srcutLinesOpp}
+@keyframes srcutLines{0%{transform:translateX(-9%)}100%{transform:translateX(9%)}}
+@keyframes srcutLinesOpp{0%{transform:translateX(9%)}100%{transform:translateX(-9%)}}
+/* 絵は帯の右側に大きく。自分の時は右から、相手の時は左から */
+.srcut-art{position:absolute;top:50%;right:7%;width:min(50vw,330px);height:124%;
+ transform:translateY(-50%);
+ animation:srcutArt var(--cutms) steps(10,end) forwards}
+.srcut.opp .srcut-art{right:auto;left:7%;animation-name:srcutArtOpp}
+.srcut-art .artimg{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;
+ filter:drop-shadow(6px 6px 0 rgba(4,8,34,.5))}
+.srcut-art .noart{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:2px}
+@keyframes srcutArt{0%,8%{opacity:0;transform:translate(46%,-50%) scale(.7)}
+ 26%{opacity:1;transform:translate(0,-50%) scale(1.06)}
+ 36%{transform:translate(0,-50%) scale(1)}
+ 82%{opacity:1;transform:translate(0,-50%) scale(1)}
+ 100%{opacity:0;transform:translate(-24%,-50%) scale(1)}}
+@keyframes srcutArtOpp{0%,8%{opacity:0;transform:translate(-46%,-50%) scale(.7)}
+ 26%{opacity:1;transform:translate(0,-50%) scale(1.06)}
+ 36%{transform:translate(0,-50%) scale(1)}
+ 82%{opacity:1;transform:translate(0,-50%) scale(1)}
+ 100%{opacity:0;transform:translate(24%,-50%) scale(1)}}
+.srcut-text{position:absolute;top:50%;left:15%;width:min(54vw,430px);
+ transform:translateY(-50%);text-align:left}
+.srcut.opp .srcut-text{left:auto;right:15%;text-align:right}
+.srcut-who{display:inline-block;padding:2px 14px;border-radius:2px;
+ background:rgba(7,10,32,.92);border:2px solid var(--goldline);color:#ffe9a8;
+ font-size:clamp(13px,3.6vw,17px);font-weight:900;letter-spacing:.1em;
+ animation:srcutWho var(--cutms) steps(8,end) forwards}
+@keyframes srcutWho{0%,12%{opacity:0;transform:translateX(-40px)}
+ 28%,84%{opacity:1;transform:translateX(0)}
+ 100%{opacity:0;transform:translateX(30px)}}
+.srcut.opp .srcut-who{animation-name:srcutWhoOpp}
+@keyframes srcutWhoOpp{0%,12%{opacity:0;transform:translateX(40px)}
+ 28%,84%{opacity:1;transform:translateX(0)}
+ 100%{opacity:0;transform:translateX(-30px)}}
+.srcut-name{margin-top:8px;font-size:clamp(23px,6.2vw,46px);font-weight:900;
+ line-height:1.18;color:#fff;overflow-wrap:anywhere;
+ text-shadow:3px 3px 0 var(--deep,#241a02),6px 6px 0 rgba(3,5,20,.65);
+ animation:srcutName var(--cutms) steps(9,end) forwards}
+.srcut-name.long{font-size:clamp(19px,5.2vw,34px)}
+.srcut.opp .srcut-name{animation-name:srcutNameOpp}
+@keyframes srcutName{0%,16%{opacity:0;transform:translateX(-70px) scale(1.25)}
+ 32%{opacity:1;transform:translateX(0) scale(.97)}
+ 42%,84%{opacity:1;transform:translateX(0) scale(1)}
+ 100%{opacity:0;transform:translateX(46px) scale(1)}}
+@keyframes srcutNameOpp{0%,16%{opacity:0;transform:translateX(70px) scale(1.25)}
+ 32%{opacity:1;transform:translateX(0) scale(.97)}
+ 42%,84%{opacity:1;transform:translateX(0) scale(1)}
+ 100%{opacity:0;transform:translateX(-46px) scale(1)}}
+.srcut-meta{display:inline-block;margin-top:9px;padding:3px 12px;border-radius:2px;
+ background:rgba(6,9,30,.88);border:2px solid var(--goldline);
+ color:#f3e3b3;font-size:clamp(11.5px,3.2vw,14px);font-weight:800;letter-spacing:.04em;
+ animation:srcutMeta var(--cutms) steps(8,end) forwards}
+@keyframes srcutMeta{0%,30%{opacity:0;transform:translateY(14px)}
+ 46%,84%{opacity:1;transform:translateY(0)}
+ 100%{opacity:0;transform:translateY(-10px)}}
+@media (max-height:600px){
+ .srcut-band{height:min(44dvh,300px)}
+ .srcut-art{width:min(42vw,240px)}
+}
+@media (prefers-reduced-motion:reduce){
+ .srcut-band,.srcut-lines,.srcut-art,.srcut-who,.srcut-name,.srcut-meta{
+  animation:srcutFade var(--cutms) linear forwards}
+}
+@keyframes srcutFade{0%{opacity:0}15%,85%{opacity:1}100%{opacity:0}}
+/* 図鑑：呪文など件数が少ない絞り込みでもシートの高さが
+   変わらないよう、1ページ分まで空きタイルとページ送りの
+   場所を確保する（JSのdexResultsHTMLが詰める） */
+#dexResults .tile{min-height:68px}
+#dexResults .tilepad{visibility:hidden;pointer-events:none}
+#dexResults .pagerpad{min-height:38px}
+
+/* ================================================================
    操作の不自由を全部直す
    1) 長押し: 押している間バーが伸び、満ちたら「離すと実行」の
       状態になる。指をずらすと取り消せるので、タップのつもりが
@@ -4427,6 +4533,8 @@ function se(kind){
   case "destroy":noiseSe(.42,.18);tone(420,.42,"sawtooth",.07,55);break;
   case "shield":[1568,2093,2637].forEach((f,i)=>tone(f,.22,"square",.045,null,i*.06));noiseSe(.3,.1);break;
   case "trigger":[784,988,1175,1568].forEach((f,i)=>tone(f,.2,"square",.075,null,i*.07));break;
+  case "srcut":noiseSe(.34,.1);tone(98,.4,"sine",.16,49);
+   [659,880,1175,1568,2093].forEach((f,i)=>tone(f,.22,"square",.07,null,.05+i*.07));break;
   case "mana":tone(659,.14,"square",.055);tone(988,.12,"square",.04,null,.06);break;
   case "draw":tone(880,.09,"square",.025,1175);break;
   case "turn":tone(523,.13,"square",.05);tone(659,.13,"square",.05,null,.08);break;
@@ -4843,6 +4951,59 @@ async function fxTriggerShow(def,owner){
  }finally{
    clearTimeout(reveal);
    if(token===trigFxToken)trigFxToken++;
+   el.remove();
+ }
+}
+/* SRカットイン演出：スーパーレアを出した時に文明色の斜め帯が
+   横切って絵と名前を大きく見せる。盤面タップで早送りでき、
+   終わるまで効果の解決を待たせる（S・トリガー演出と同じ流儀）。
+   S・トリガーで出た時はそちらの演出があるので重ねない。 */
+let srCutToken=0;
+async function fxSrCutIn(def,owner,label){
+ const fx=document.getElementById("fx");
+ if(!fx){await wait(520);return;}
+ hideBanner();
+ const token=++srCutToken;
+ const reduced=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+ const base=reduced?900:1280;
+ /* ゆっくりでも間延びしないよう倍率に上限を付ける（S・トリガーと同じ） */
+ const ms=Math.round(base*Math.min(fxMult(),1.35));
+ const meta=CIV[def.civ].n+"文明 / "+
+  (def.type==="creature"?(def.evo?"進化クリーチャー":"クリーチャー")+"・"+def.race+" / パワー"+def.power:"呪文");
+ const el=document.createElement("div");
+ el.className="srcut civ-"+def.civ+(owner===myKey?"":" opp");
+ el.setAttribute("aria-hidden","true");
+ el.style.setProperty("--cutms",ms+"ms");
+ el.style.setProperty("--cutc",CIV[def.civ].c);
+ el.innerHTML=
+  '<div class="srcut-dim"></div><div class="srcut-band">'+
+   '<div class="srcut-lines"></div>'+
+   '<div class="srcut-art">'+civMarkHTML(def,"detail")+'</div>'+
+   '<div class="srcut-text">'+
+    '<div class="srcut-who">'+esc(nameOf(owner))+'の'+esc(label)+'</div>'+
+    '<div class="srcut-name'+(def.name.length>9?" long":"")+'">'+esc(def.name)+'</div>'+
+    '<div class="srcut-meta">'+esc(meta)+'</div>'+
+   '</div></div>';
+ fx.appendChild(el);
+ se("srcut");
+ const reveal=setTimeout(()=>{
+   if(token!==srCutToken)return;
+   fxFlash(CIV[def.civ].c);
+   particlesAt(window.innerWidth/2,window.innerHeight*.46,CIV[def.civ].c,18);
+   particlesAt(window.innerWidth/2,window.innerHeight*.46,"#ffe98a",14);
+ },Math.round(ms*.3));
+ try{
+   /* wait() は reduced-motion 時に60msまで縮めてしまうので、
+      名前が読める長さだけ自前で待つ（早送りと中断は同じ扱い） */
+   const end=Date.now()+ms,abortGen=PVP.abortGen;
+   while(Date.now()<end){
+     if(abortGen!==PVP.abortGen)throw new Error("pvp-abort");
+     if(skipFx){skipFx=false;break;}
+     await new Promise(r=>setTimeout(r,Math.min(30,end-Date.now())));
+   }
+ }finally{
+   clearTimeout(reveal);
+   if(token===srCutToken)srCutToken++;
    el.remove();
  }
 }
@@ -8191,9 +8352,15 @@ async function putIntoZone(owner,inst,opts){
  log(nameOf(owner)+"は「"+def.name+"」をバトルゾーンに出した。");
  setStep(nameOf(owner)+"：「"+def.name+"」がバトルゾーンに出た（パワー"+powerOf(owner,inst)+"）");
  setFx(inst.uid,"fx-summon",780);
- fxBanner(def.name,"バトルゾーンへ！",CIV[def.civ].c,820);
- fxFlash(CIV[def.civ].c);se("summon");
- render();await wait(620);
+ render();
+ if(def.rarity==="SR"){
+   fxFlash(CIV[def.civ].c);particlesFor(inst.uid,CIV[def.civ].c,22);
+   await fxSrCutIn(def,owner,"バトルゾーンへ！");
+ }else{
+   fxBanner(def.name,"バトルゾーンへ！",CIV[def.civ].c,820);
+   fxFlash(CIV[def.civ].c);se("summon");
+   await wait(620);
+ }
  const watchers=collectEnterWatchers(owner,inst);
  await checkPowerZero();
  await resolveTriggerQueue(
@@ -8202,7 +8369,7 @@ async function putIntoZone(owner,inst,opts){
  render();
  return inst;
 }
-async function summon(p,cardInst,free,chosenMana,chosenBase,deferCip){
+async function summon(p,cardInst,free,chosenMana,chosenBase,deferCip,viaTrigger){
  const def=byId(cardInst.defId);
  let base=chosenBase||null;
  if(def.evo&&!base){
@@ -8244,10 +8411,17 @@ async function summon(p,cardInst,free,chosenMana,chosenBase,deferCip){
  setStep(base?nameOf(p)+"：「"+byId(base.defId).name+"」が「"+def.name+"」に進化！（パワー"+powerOf(p,cardInst)+"）"
    :nameOf(p)+"：「"+def.name+"」を召喚！（パワー"+powerOf(p,cardInst)+(cardInst.sick?"・召喚酔い":"・すぐ攻撃できる")+"）");
  render();
- fxBanner(def.name,def.evo?"進化召喚！":"召喚！",CIV[def.civ].c,820);
- fxFlash(CIV[def.civ].c);se(def.evo?"evo":"summon");
- particlesFor(cardInst.uid,CIV[def.civ].c,def.evo?22:14);
- await wait(620);
+ if(def.rarity==="SR"&&!viaTrigger){
+   /* SRはカットインで特別演出。S・トリガー経由は
+      トリガー演出が既に出ているので重ねない */
+   fxFlash(CIV[def.civ].c);particlesFor(cardInst.uid,CIV[def.civ].c,22);
+   await fxSrCutIn(def,p,def.evo?"進化召喚！":"召喚！");
+ }else{
+   fxBanner(def.name,def.evo?"進化召喚！":"召喚！",CIV[def.civ].c,820);
+   fxFlash(CIV[def.civ].c);se(def.evo?"evo":"summon");
+   particlesFor(cardInst.uid,CIV[def.civ].c,def.evo?22:14);
+   await wait(620);
+ }
  /* 進化元が場を離れた等でパワー0以下になったクリーチャーは、
     「出た時」効果の解決より先にルールで破壊される */
  const cipList=effEffects(p,cardInst,"cip");
@@ -8288,9 +8462,15 @@ async function castSpell(p,cardInst,free,chosenMana,viaTrigger){
  S[p].hand.splice(S[p].hand.indexOf(cardInst),1);
  log(nameOf(p)+"は呪文「"+def.name+"」を唱えた！");
  setStep(nameOf(p)+"：呪文「"+def.name+"」を唱えた！");
- fxBanner(def.name,"呪文",CIV[def.civ].c,820);
- fxFlash(CIV[def.civ].c);se("spell");
- render();await wait(600);
+ render();
+ if(def.rarity==="SR"&&!viaTrigger){
+   fxFlash(CIV[def.civ].c);
+   await fxSrCutIn(def,p,"呪文！");
+ }else{
+   fxBanner(def.name,"呪文",CIV[def.civ].c,820);
+   fxFlash(CIV[def.civ].c);se("spell");
+   await wait(600);
+ }
  /* 魔流毒型：追加コストとして自分の同文明クリーチャーを墓地に置く
     （S・トリガーで唱える時も必要。置換効果では代用できない） */
  if(def.kw&&def.kw.castSacrificeCiv){
@@ -8437,7 +8617,7 @@ async function breakOneShield(p,attacker){
    render();await fxTriggerShow(sdef,o);
    if(sdef.type==="creature"){
      if(sdef.evo&&!evoBases(o,sdef).length)log("進化元がいないため出せない。");
-     else await summon(o,shield,true);
+     else await summon(o,shield,true,null,null,false,true);
    }else await castSpell(o,shield,true,null,true);
    await afterTriggerUse(o);
  }
@@ -8810,7 +8990,7 @@ async function attackMain(p,attacker,target){ // target: null=プレイヤー, c
      else{
        /* S・トリガーで出たクリーチャーの「出た時」能力は、
           残りのS・トリガーを処理し終えるまで待機する */
-       const cip=await summon(o,shield,true,null,null,true);
+       const cip=await summon(o,shield,true,null,null,true,true);
        if(Array.isArray(cip))cip.forEach(x=>deferredCip.push(x));
      }
    }else await castSpell(o,shield,true,null,true);
@@ -11687,12 +11867,18 @@ function dexResultsHTML(){
  let html="";
  if(textSearchActive(dexState))
   html+="<div class='resultline'>全"+DM_CARDS.length+"種から検索："+cards.length+"種見つかりました</div>";
+ /* 呪文など件数が少ない絞り込みや最終ページでもシートの
+    高さが変わらないよう、1ページ分まで空きタイルで埋め、
+    ページ送りが無い時もその分の高さを確保する */
+ const shown=cards.slice(page*per,page*per+per);
+ const pads="<span class='tile tilepad' aria-hidden='true'></span>".repeat(Math.max(0,per-shown.length));
  if(!cards.length)
-  html+="<div class='emptyresult'>見つかりませんでした。<br>絞り込みを変えるか、名前の一部・種族・効果の言葉で探せます。</div>";
+  html+="<div class='emptyresult'>見つかりませんでした。<br>絞り込みを変えるか、名前の一部・種族・効果の言葉で探せます。</div>"+
+   "<div class='tilegrid'>"+pads+"</div>";
  else
-  html+="<div class='tilegrid'>"+cards.slice(page*per,page*per+per)
-   .map(c=>cardTileHTML(c)).join("")+"</div>";
- html+=pagerHTML(page,pages,cards.length,"種");
+  html+="<div class='tilegrid'>"+shown.map(c=>cardTileHTML(c)).join("")+pads+"</div>";
+ html+=pages>1?pagerHTML(page,pages,cards.length,"種")
+  :"<div class='pager pagerpad' aria-hidden='true'></div>";
  return html;
 }
 function bindDexResults(){
@@ -11863,12 +12049,20 @@ function showDeckDetail(key,onBack,restoreScroll,backLabel){
    あなたとCPUの両方を選んでから「対戦開始」で始まる。
    デッキの長押しでは中身の詳細が見られる（選択は変わらない）。
    閉じればタイトル（または終了後の盤面）に戻り、対戦は始まらない */
+/* デッキ選択の並び：自分で作って保存したデッキを先頭に置き、
+   その後に環境ランダム・既定デッキを並べる（初期選択は今まで通り） */
+function deckKeysInOrder(excludeTest){
+ const custom=SLOT_INDICES.filter(i=>savedDecks[i]).map(i=>"custom"+i);
+ const rest=Object.keys(DECKS).filter(k=>!k.startsWith("custom")&&
+  (!excludeTest||k!=="test"));
+ return custom.concat(rest);
+}
 function showDecks(side,page){
  if(pvpInRoom()){showPvpDecks(0);return;}
  if(deckChangeBlocked())return;
  side=side||"me";page=page||0;
  const current=side==="me"?deckMe:deckCpu;
- const keys=Object.keys(DECKS).filter(k=>!k.startsWith("custom")||savedDecks[+k.slice(6)]);
+ const keys=deckKeysInOrder(false);
  const per=6,pages=Math.max(1,Math.ceil(keys.length/per));
  page=Math.min(page,pages-1);
  const btns=keys.slice(page*per,page*per+per).map(k=>
@@ -13293,8 +13487,7 @@ function showPvpLobby(){
 }
 function showPvpDecks(page){
  page=page||0;
- const keys=Object.keys(DECKS).filter(k=>k!=="test"&&
-   (!k.startsWith("custom")||savedDecks[+k.slice(6)]));
+ const keys=deckKeysInOrder(true);
  const per=6,pages=Math.max(1,Math.ceil(keys.length/per));
  page=Math.min(page,pages-1);
  const btns=keys.slice(page*per,page*per+per).map(k=>
