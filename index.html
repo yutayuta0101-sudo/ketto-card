@@ -2781,6 +2781,41 @@ header .hbtn{min-height:34px}
  background:rgba(10,16,44,.55);font-size:12px;line-height:1.55;color:#f2e9d0;word-break:break-all}
 .cfitem b{color:#ffe9a8}
 .cfempty{margin-top:6px;font-size:12px;line-height:1.6;color:#c9d6ff}
+
+/* ================================================================
+   手札詳細のスワイプ移動
+   詳細のカード部分だけを横に滑らせ、召喚／マナチャージ等の
+   操作ボタン列（下部固定）は動かさない。左スワイプで右隣、
+   右スワイプで左隣の手札へ。端では抵抗を強くして行き止まりを
+   指に伝え、巻き戻し（反対端への循環）はしない。
+   ‹前／次›ボタンと左右キーでも同じ移動ができる。
+   ================================================================ */
+.handswipe{touch-action:pan-y;user-select:none;-webkit-user-select:none;
+ -webkit-touch-callout:none;will-change:transform}
+.handswipe.dragging{transition:none}
+.handswipe.snapback{transition:transform .18s ease,opacity .18s ease}
+.handswipe.enter-next{animation:handEnterNext .22s ease}
+.handswipe.enter-prev{animation:handEnterPrev .22s ease}
+@keyframes handEnterNext{from{transform:translateX(38px);opacity:.3}to{transform:translateX(0);opacity:1}}
+@keyframes handEnterPrev{from{transform:translateX(-38px);opacity:.3}to{transform:translateX(0);opacity:1}}
+.handnav{display:flex;align-items:center;gap:8px;margin-top:9px}
+.handnav button{flex:0 0 auto;min-height:38px;padding:5px 12px;border-radius:5px;
+ border:1px solid var(--goldline);background:rgba(20,28,64,.92);color:#ffe9a8;
+ font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 0 rgba(0,0,16,.6)}
+.handnav button:active:not(:disabled){transform:translateY(1px)}
+.handnav button:disabled{opacity:.38;cursor:default}
+.handnav .handpos{flex:1;min-width:0;text-align:center;color:#c9d6ff;
+ font-size:11.5px;line-height:1.35}
+.handnav .handpos b{color:#ffe9a8;font-size:12.5px}
+@media (max-width:380px){
+ .handnav button{padding:5px 9px;font-size:12px}
+ .handnav .handpos{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){
+ .handswipe.enter-next,.handswipe.enter-prev{animation:none}
+ .handswipe.snapback{transition:none}
+}
 </style>
 </head>
 <body>
@@ -10050,8 +10085,12 @@ async function cpuTurn(){
 }
 
 /* ---------- プレイヤー操作 ---------- */
+/* 手札詳細のスワイプ移動用。手札詳細を開いている間だけ
+   {uid,fromListPage} が入り、それ以外の詳細・閉じた時はnull */
+let handDetailNav=null;
 function openDetail(html,anchorBottom){
  if(promptOpen)return; /* 選択待ち中は詳細を開かない（タップは選択として働く） */
+ handDetailNav=null; /* 手札詳細は開いた直後にhandCardTapが設定し直す */
  const s=document.getElementById("detailSheet");
  s.innerHTML='<button class="dx" id="dX" aria-label="詳細を閉じる">✕</button>'+html;
  s.scrollTop=0;
@@ -10063,7 +10102,8 @@ function openDetail(html,anchorBottom){
  w.classList.add("open");
  document.getElementById("dX").onclick=closeDetail;
 }
-function closeDetail(){document.getElementById("detailWrap").classList.remove("open");}
+function closeDetail(){handDetailNav=null;
+ document.getElementById("detailWrap").classList.remove("open");}
 /* 絵は1種1ファイル（2026-12-30・オーナー指示でスプライトシートから
    戻した）: 種ごとの絵ファイルをそのまま<img>で表示する。
    シート切り出しでは図鑑で隣のキャラが見えることがあったため、
@@ -10548,7 +10588,7 @@ function bindLongPress(el,onLong,onTap,opts){
   }
  });
 }
-function handCardTap(cardInst,fromListPage){
+function handCardTap(cardInst,fromListPage,swipeDir){
  if(promptOpen||!S[myKey].hand.includes(cardInst))return;
  const def=byId(cardInst.defId);
  const payable=canPay(myKey,def);
@@ -10576,7 +10616,25 @@ function handCardTap(cardInst,fromListPage){
    ["マナ","アンタップ中 "+untapped+" / "+S[myKey].mana.length+"（必要コスト"+costLabel(myKey,def)+"・"+CIV[def.civ].n+"文明）"],
    ["チャージ",S.charged?"このターンはチャージ済み":S.mainActed?"メイン行動の後はチャージできません":"まだチャージできます（メイン行動の前・1ターン1枚）"],
  ]);
- openDetail(detailHead(def," / あなたの手札",{stateHTML:state})+'<div class="actrow handact">'+
+ /* スワイプ／‹前・次›で隣の手札へ移れる。並びは手札の左から右の
+    順のままで、端では止まる（反対端へ循環しない）。一覧から来た
+    時は、今のカードが載る一覧ページへ戻れるようページを引き直す */
+ const hand=S[myKey].hand,handIdx=hand.indexOf(cardInst);
+ if(fromListPage!=null&&handIdx>=0)
+  fromListPage=Math.floor(handIdx/pageSize("tile"));
+ const navHTML=hand.length>1?'<div class="handnav">'+
+  '<button type="button" data-hand-nav="-1" '+(handIdx<=0?"disabled":"")+
+   ' aria-label="前の手札カードを見る">‹ 前</button>'+
+  '<span class="handpos" aria-live="polite"><b>手札 '+(handIdx+1)+" / "+
+   hand.length+'枚目</b><br>左右スワイプで隣のカードへ</span>'+
+  '<button type="button" data-hand-nav="1" '+
+   (handIdx>=hand.length-1?"disabled":"")+
+   ' aria-label="次の手札カードを見る">次 ›</button></div>':"";
+ openDetail('<div class="handswipe'+
+   (swipeDir>0?" enter-next":swipeDir<0?" enter-prev":"")+
+   '" id="handSwipeBody">'+
+  detailHead(def," / あなたの手札",{stateHTML:state})+navHTML+
+  '</div><div class="actrow handact">'+
   '<button class="act primary" id="dPlay" '+((myTurn&&payable&&evoOK&&sacOK&&spellOK&&afterSpellOK)?"":"disabled")+">"+
    (def.type==="creature"?"召喚する":"呪文を唱える")+"（コスト"+effCost(myKey,def)+"）"+
    (reason?"<small>"+reason+"</small>":"<small>マナは自動で支払います（手札を長押しして離しても即使用）</small>")+"</button>"+
@@ -10591,6 +10649,10 @@ function handCardTap(cardInst,fromListPage){
   (fromListPage!=null
    ?'<button class="act" id="dBackHandList">手札一覧に戻る</button>'
    :'<button class="act" id="dClose">閉じる</button>')+"</div>",true);
+ handDetailNav={uid:cardInst.uid,
+  fromListPage:fromListPage!=null?fromListPage:null};
+ document.querySelectorAll("[data-hand-nav]").forEach(b=>
+  b.onclick=()=>moveHandDetail(+b.dataset.handNav,true));
  bindClose();
  const backList=document.getElementById("dBackHandList");
  if(backList)backList.onclick=()=>showHandList(fromListPage);
@@ -10609,6 +10671,102 @@ function handCardTap(cardInst,fromListPage){
    if(!await quickPlayHand(cardInst,true))handCardTap(cardInst,fromListPage);
  };
 }
+/* 手札詳細で隣のカードへ移る。dir=+1で右隣、-1で左隣。
+   端・手札詳細以外・選択待ち中は何もしない（循環しない）。
+   移動先でも召喚／マナチャージ等のボタンはそのカード用に
+   作り直されるので、操作ボタン列の位置は変わらない */
+function moveHandDetail(dir,refocus){
+ if(promptOpen||!handDetailNav||!S)return false;
+ const hand=S[myKey].hand;
+ const idx=hand.findIndex(c=>c.uid===handDetailNav.uid);
+ const next=idx>=0?hand[idx+dir]:null;
+ if(!next)return false;
+ handCardTap(next,handDetailNav.fromListPage,dir);
+ if(refocus){
+  const b=document.querySelector(
+   '[data-hand-nav="'+dir+'"]:not(:disabled)');
+  if(b)try{b.focus({preventScroll:true});}catch(err){b.focus();}
+ }
+ return true;
+}
+/* 手札詳細の横スワイプ。縦の動きはシートのスクロールに任せ
+   （touch-action:pan-y）、横が勝った時だけカード部分を指に
+   追従させる。操作ボタン・✕・‹前／次›から始めた指は対象外
+   なので、スワイプが召喚等のタップに化けることはない。
+   離した時の移動量か勢い（フリック）で隣へ移り、足りなければ
+   元の位置へ戻る。2本目の指が触れたら取り消す */
+(function initHandDetailSwipe(){
+ const sheet=document.getElementById("detailSheet");
+ if(!sheet)return;
+ let drag=null,suppressClickUntil=0;
+ const body=()=>document.getElementById("handSwipeBody");
+ const snapBack=()=>{
+  const b=body();if(!b)return;
+  b.classList.remove("dragging");b.classList.add("snapback");
+  b.style.transform="";b.style.opacity="";
+  setTimeout(()=>b.classList.remove("snapback"),200);
+ };
+ sheet.addEventListener("pointerdown",e=>{
+  if(!handDetailNav||promptOpen||e.button>0)return;
+  if(drag){drag=null;snapBack();return;} /* 2本目の指で取り消し */
+  if(e.target.closest("button,a,input,select,textarea"))return;
+  drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,
+   startT:performance.now(),locked:false,dx:0};
+ },{passive:true});
+ sheet.addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+  if(!drag.locked){
+   if(Math.abs(dy)>12&&Math.abs(dy)>=Math.abs(dx)){
+    drag=null;return; /* 縦スクロールに任せる */
+   }
+   if(Math.abs(dx)<=12||Math.abs(dx)<Math.abs(dy)*1.25)return;
+   drag.locked=true;
+   const b=body();
+   if(b){b.classList.remove("snapback","enter-next","enter-prev");
+    b.classList.add("dragging");}
+  }
+  drag.dx=dx;
+  const hand=S?S[myKey].hand:[];
+  const idx=hand.findIndex(c=>handDetailNav&&c.uid===handDetailNav.uid);
+  const atEdge=(dx<0&&idx>=hand.length-1)||(dx>0&&idx<=0);
+  const b=body();
+  if(b){
+   b.style.transform="translateX("+(dx*(atEdge?0.22:0.55))+"px)";
+   b.style.opacity=String(1-Math.min(0.35,Math.abs(dx)/420));
+  }
+ },{passive:true});
+ const finish=(e,allowMove)=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;
+  if(!d.locked)return;
+  /* スワイプ直後のクリックを1回だけ食う（下のボタンに化けない） */
+  suppressClickUntil=Date.now()+150;
+  const dt=Math.max(1,performance.now()-d.startT);
+  const flick=Math.abs(d.dx)>=24&&Math.abs(d.dx)/dt>=0.35;
+  if(allowMove&&(Math.abs(d.dx)>=56||flick)&&
+     moveHandDetail(d.dx<0?1:-1)){
+   if(navigator.vibrate)try{navigator.vibrate(6);}catch(err){}
+   return;
+  }
+  snapBack();
+ };
+ sheet.addEventListener("pointerup",e=>finish(e,true));
+ sheet.addEventListener("pointercancel",e=>finish(e,false));
+ sheet.addEventListener("click",e=>{
+  if(Date.now()<suppressClickUntil){
+   suppressClickUntil=0;e.preventDefault();e.stopPropagation();
+  }
+ },true);
+ /* 左右キーでも隣へ（入力欄にいる時は除く） */
+ document.addEventListener("keydown",e=>{
+  if(!handDetailNav||promptOpen)return;
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+  if(e.target&&e.target.closest&&
+     e.target.closest("input,select,textarea"))return;
+  if(moveHandDetail(e.key==="ArrowRight"?1:-1,true))e.preventDefault();
+ });
+})();
 /* 手札一覧。扇形で重なって選びにくい時も、タイルで1枚ずつ
    確実に選べる。並びは手札の左から右の順のまま（位置を覚えられる）。
    タイルをタップすると通常の手札詳細（召喚／チャージ）が開く */
@@ -12753,7 +12911,7 @@ function guidePages(){
    row("シールド","裏向きのカード5枚があなたの守りです。割れたシールドは手札に加わり、S・トリガーならその場で無料で使えます。")+
    row("マナ","チャージしたカードが並びます。右の丸は「使えるマナ／合計」です。支払いに使うとタップされて使用済みになります。")+
    row("バトルゾーン","中央のモンスターです。大きい数字はパワー、左上はコストです。攻撃できるモンスターはタップで攻撃先を選べます。長押しするとバーが伸び、「離すと詳細」になってから指を離すと名前・種族・効果の全文が見られます（指をずらすと取り消し）。")+
-   row("手札","下のカードです。金色に光っているカードは今すぐ使えます。タップで詳細、長押しでそのまま召喚／使用できます（支払うマナは自動で選びます）。長押しはバーが満ちて「離すと召喚」になってから離すと実行され、指をずらせば取り消せます。手札が多い時は、指を横に滑らせて1枚ずつ拾うか、左下の「手札▸」から一覧で選べます。")+
+   row("手札","下のカードです。金色に光っているカードは今すぐ使えます。タップで詳細（詳細画面を左右にスワイプすると隣の手札カードへ移れます）、長押しでそのまま召喚／使用できます（支払うマナは自動で選びます）。長押しはバーが満ちて「離すと召喚」になってから離すと実行され、指をずらせば取り消せます。手札が多い時は、指を横に滑らせて1枚ずつ拾うか、左下の「手札▸」から一覧で選べます。")+
    row("TURN END と中央バー","右の金のボタンでターンを終えます。まだ攻撃や召喚が残っている時は、誤って終わらないよう「本当に終了？」と確認が出るので、もう一度押してください。中央バーには今起きたことが出て、タップすると履歴が見られます。対象選択の画面でも「確認」から盤面・墓地・効果・メモ・ログを見返せて、閉じれば選択に戻れます。「押して盤面を見る」を押している間は盤面そのものも確認できます。かかっている全体効果は中央バーの上にチップで出続けます。")},
   {title:"ターンの流れ",html:
    row("1. ドローとアンタップ","ターン開始に1枚引き、自分のモンスターとマナが全部起きます（先攻1ターン目だけドローなし）。")+
@@ -14425,6 +14583,7 @@ document.getElementById("btnMenu").onclick=showMenu;
   if(!btn)return;
   if(btn.id==="dX"||btn.id==="dClose"||btn.id==="listClose"||
      btn.hasAttribute("data-page")||btn.hasAttribute("data-detail-i")||
+     btn.hasAttribute("data-hand-nav")||
      btn.hasAttribute("data-peek")||
      btn.classList.contains("tabbtn")||btn.classList.contains("fchip"))return;
   e.preventDefault();e.stopPropagation();
