@@ -2094,12 +2094,28 @@ header{flex:none;height:40px}
 .tbtn .tbadge{position:absolute;top:-11px;right:6px;padding:2px 9px;font-size:13px;line-height:1.3;color:#3d2700;
  background:linear-gradient(180deg,#ffe9a8,#f5c542);border:2px solid #fff3cf;border-radius:999px;
  text-shadow:none;box-shadow:0 3px 8px rgba(1,4,26,.6)}
-.tsound{padding-top:clamp(10px,2dvh,16px);display:flex;gap:8px;justify-content:center}
-.tsound button{min-height:38px;padding:5px 16px;border-radius:999px;cursor:pointer;
+.tsound{padding-top:clamp(10px,2dvh,16px);display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:100%}
+.tsound button{min-height:38px;padding:5px 12px;border-radius:999px;cursor:pointer;
  font-family:var(--font);font-size:14px;color:#cfe2ff;background:rgba(4,16,60,.72);
  border:1.5px solid rgba(140,170,255,.45);text-shadow:1px 1px 0 #01041a}
 .tsound button[aria-pressed="false"]{color:#7d8fb8;border-color:rgba(140,170,255,.22)}
 .tsound button:focus-visible{outline:3px solid #57c8ff;outline-offset:2px}
+/* FKM GAMESトップへの戻りリンク。音ボタンと同じ行に小さく置き
+   （最下段に単独で置くとスマホの下タブに隠れるため）、
+   同じタブで移動する（ブラウザの戻るでこのタイトルへ帰れる）。
+   タイトル画面の中にあるので、対戦中・部屋滞在中は表示されない */
+.ttop{display:inline-flex;align-items:center;justify-content:center;
+ min-height:38px;padding:5px 12px;border-radius:999px;white-space:nowrap;
+ font-family:var(--font);font-size:13px;line-height:1.3;color:#ffe9a8;text-decoration:none;
+ background:rgba(4,16,60,.72);border:1.5px solid rgba(245,197,66,.55);
+ text-shadow:1px 1px 0 #01041a}
+.ttop:active{transform:translateY(1px)}
+.ttop:focus-visible{outline:3px solid #57c8ff;outline-offset:2px}
+@media (max-width:380px){
+ .title-inner{padding-inline:12px}
+ .tsound button{padding:5px 9px;font-size:13px}
+ .ttop{padding:5px 9px;font-size:12.5px}
+}
 @media (max-height:700px){
  .title-inner{padding-top:calc(10px + env(safe-area-inset-top,0px))}
  .tlogo{font-size:clamp(40px,12.8vw,56px)}
@@ -2113,6 +2129,7 @@ header{flex:none;height:40px}
  .tgrid .tbtn{min-height:52px}
  .tsound{padding-top:8px}
  .tsound button{min-height:34px}
+ .ttop{min-height:34px}
 }
 @media (max-height:560px){
  .tlogo{font-size:38px}
@@ -2720,6 +2737,7 @@ header .hbtn{min-height:34px}
    <div class="tsound">
     <button type="button" id="tSound" aria-pressed="true">効果音 ON</button>
     <button type="button" id="tBgm" aria-pressed="true">BGM ON</button>
+    <a class="ttop" href="https://yutayuta0101-sudo.github.io/">‹ FKM GAMES トップへ</a>
    </div>
   </div>
  </div>
