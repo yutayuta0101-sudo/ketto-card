@@ -3509,6 +3509,7 @@ const DECK_SLOT_COUNT=10;
 const SLOT_INDICES=Array.from({length:DECK_SLOT_COUNT},(_,i)=>i);
 let savedDecks=Array(DECK_SLOT_COUNT).fill(null);
 const DECKS={
+ random:{name:"環境ランダムデッキ",sub:"対戦ごとに当時の環境デッキ12種のどれかになる",recipe:()=>DECKS[PRESET_DECK_KEYS[Math.floor(Math.random()*PRESET_DECK_KEYS.length)]].recipe()},
  leaf:{name:"リーフ青単",sub:"当時の主流・DM-04〜06で環境を支配したドロー進化",recipe:()=>namedRecipe([["マリン・フラワー",4],["アストラル・リーフ",4],["エレガント・ランプ",4],["キャンディ・ドロップ",4],["ストリーミング・シェイパー",4],["サイバー・ブレイン",4],["エナジー・ライト",4],["アクア・ハルカス",4],["アクア・サーファー",4],["スパイラル・ゲート",4]])},
  triggerTurbo:{name:"トリガーターボ",sub:"当時の主流・マナ加速とS・トリガーでリーフを回す",recipe:()=>namedRecipe([["フェアリー・ライフ",4],["青銅の鎧",4],["シビレアシダケ",4],["ラブ・エルフィン",4],["マリン・フラワー",4],["アストラル・リーフ",4],["ストリーミング・シェイパー",4],["アクア・サーファー",4],["ホーリー・スパーク",2],["デーモン・ハンド",2],["ナチュラル・トラップ",4]])},
  aquanBlack:{name:"アクアンブラック",sub:"当時の主流・DM-08〜・アクアンとハンデスとガチャック",recipe:()=>namedRecipe([["アクアン",4],["スケルトン・バイス",4],["機怪人形ガチャック",4],["飛行男",4],["呪いの影シャドウ・ムーン",4],["アクア・ハルカス",4],["エナジー・ライト",4],["ブレイン・チャージャー",4],["リバース・チャージャー",2],["デーモン・ハンド",2],["アクア・サーファー",4]])},
@@ -3522,14 +3523,14 @@ const DECKS={
  whiteGreen:{name:"白緑コントロール",sub:"当時の主流・ビーストフォークとガーディアンで受ける",recipe:()=>namedRecipe([["フェアリー・ライフ",4],["青銅の鎧",4],["大勇者「ふたつ牙」",3],["無垢の宝剣",3],["白銀の牙",4],["黄金の翼",4],["無敵の咆哮",4],["蒼天の守護者ラ・ウラ・ギガ",4],["雷鳴の守護者ミスト・リエス",2],["ホーリー・スパーク",4],["ナチュラル・トラップ",4]])},
  rendora:{name:"連ドラ",sub:"当時の主流・DM-08〜・ジャガルザーとバジュラのドラゴン連打",recipe:()=>namedRecipe([["トット・ピピッチ",4],["コッコ・ルピア",4],["紅神龍ジャガルザー",4],["超竜バジュラ",2],["紅神龍メルガルス",4],["ガザリアス・ドラゴン",4],["フェアリー・ライフ",4],["青銅の鎧",4],["幻想妖精カチュア",2],["クリムゾン・チャージャー",4],["マグマ・ゲイザー",4]])},
  test:{name:"テストカードデッキ",sub:"DM-01〜08の効果確認用45種から40枚・記録対象外",recipe:()=>DECK_RECIPE.slice()},
- random:{name:"ランダム流行デッキ",sub:"対戦ごとに当時の流行デッキのどれかになる",recipe:()=>DECKS[PRESET_DECK_KEYS[Math.floor(Math.random()*PRESET_DECK_KEYS.length)]].recipe()},
 };
 const PRESET_DECK_KEYS=["leaf","triggerTurbo","aquanBlack","aquanWhite","keshin","survivor","turboMebius","redAggro","redBlack","bolcon","whiteGreen","rendora"];
 SLOT_INDICES.forEach(i=>{
  DECKS["custom"+i]={name:"自作デッキ"+(i+1),sub:"未保存",
   recipe:()=>savedDecks[i]?savedDecks[i].ids.slice():DECKS.leaf.recipe()};
 });
-let deckMe="leaf",deckCpu="aquanBlack";
+/* 初期選択はあなたもCPUも環境ランダムデッキ（対戦ごとに12種から抽選） */
+let deckMe="random",deckCpu="random";
 /* ---------- 端末内保存（自作デッキ・ガイド既読） ----------
    私的モードや埋め込み環境では保存できないことがあるため、
    失敗したら storageOK=false にして画面でその旨を知らせる。
@@ -11774,7 +11775,7 @@ function costCurveHTML(ids){
 /* デッキ選択画面でデッキを長押しした時の詳細。
    文明内訳・コスト分布・40枚の内訳（枚数付き）を出し、カードを
    タップすれば効果全文まで見られる。戻ると元の選択画面（タブ・
-   ページそのまま）へ帰る。ランダム流行デッキは中身が対戦ごとに
+   ページそのまま）へ帰る。環境ランダムデッキは中身が対戦ごとに
    変わるので、候補12種を出して各デッキの詳細へ進める形にする
    （特定の1つをそのデッキの中身のように見せない） */
 function showDeckDetail(key,onBack,restoreScroll,backLabel){
@@ -12662,7 +12663,7 @@ const PVP={
  connecting:false,joining:false,roomFull:false,
  pending:new Map(),seenMids:new Set(),seenMidOrder:[],midSeq:0,
  resendTimer:null,lastPendingWarnAt:0,lastHelloAt:0,
- deckKey:"leaf",myReady:false,oppReady:false,
+ deckKey:"random",myReady:false,oppReady:false,
  myDeckIds:null,myDeckName:"",oppDeckIds:null,oppDeckName:"",oppDeckSig:"",
  wins:{me:0,cpu:0},matchId:0,lastDecks:null,
  choiceSeq:0,choiceBuf:new Map(),choiceWaiters:new Map(),choiceExpected:new Map(),promptReject:null,
@@ -13082,7 +13083,7 @@ async function pvpCreateRoom(){
    if(attempt===5)throw new Error("code clash");
   }
   myKey="me";
-  PVP.deckKey=deckMe==="test"?"leaf":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
+  PVP.deckKey=deckMe==="test"?"random":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
   pvpFreezeCpuGame();
   pvpEnsureLobbyTimer();
   showPvpLobby();
@@ -13121,7 +13122,7 @@ async function pvpJoinRoom(code){
   if(PVP.roomFull||guestClash)throw new Error("full");
   if(!hostFound)throw new Error("no host");
   myKey="cpu";
-  PVP.deckKey=deckMe==="test"?"leaf":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
+  PVP.deckKey=deckMe==="test"?"random":deckMe;PVP.myDeckName=DECKS[PVP.deckKey].name;
   pvpFreezeCpuGame();
   pvpEnsureLobbyTimer();
   pvpSendHello(true);
