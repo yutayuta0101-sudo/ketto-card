@@ -2151,6 +2151,22 @@ header{flex:none;height:40px}
  background:rgba(4,16,60,.72);border:1.5px solid rgba(140,170,255,.4);border-radius:16px;
  text-shadow:1px 1px 0 #01041a}
 .tstatus b{color:#ffd94d;font-weight:400}
+/* いま遊んでる人数＋今日の起動・対戦回数。デッキ表示の下に置く */
+.tpresence{margin-top:8px;max-width:100%;padding:5px 16px;text-align:center;
+ font-size:12.5px;line-height:1.45;color:#d8ffe8;overflow-wrap:anywhere;
+ background:rgba(4,40,28,.66);border:1.5px solid rgba(80,220,160,.45);border-radius:16px;
+ text-shadow:1px 1px 0 #01041a}
+.tpdot{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;
+ background:#7d8fb8;vertical-align:1px}
+.tpdot.on{background:#37d67a;box-shadow:0 0 8px rgba(55,214,122,.9);
+ animation:tpPulse 1.6s ease-in-out infinite}
+@keyframes tpPulse{50%{opacity:.45}}
+.tpstats{display:block;font-size:11px;color:#a9e8c8}
+.tpstats:empty{display:none}
+@media (max-height:820px){.tpresence{margin-top:6px;padding:4px 14px;font-size:12px}}
+@media (max-height:760px){.tpstats{display:none}}
+@media (max-height:620px){.tpresence{display:none}}
+@media (prefers-reduced-motion:reduce){.tpdot.on{animation:none}}
 .tmenu{margin-top:clamp(10px,2dvh,18px);display:flex;flex-direction:column;align-items:stretch;
  gap:clamp(8px,1.4dvh,12px);width:min(368px,100%)}
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.4dvh,12px)}
@@ -3072,6 +3088,7 @@ header .hbtn{min-height:34px}
     <div class="tmon tmon-nature" data-title-art="dmN01"></div>
    </div>
    <div class="tstatus" id="tStatus"></div>
+   <div class="tpresence" id="tPresence" role="status" aria-live="polite"><span class="tpdot" id="tPresenceDot"></span><span id="tPresenceText">いま遊んでる人を確認中…</span><span class="tpstats" id="tPresenceStats"></span></div>
    <nav class="tmenu" aria-label="タイトルメニュー">
     <button type="button" class="tbtn primary" id="tCpu">CPU対戦<small>デッキを選んで対戦開始</small></button>
     <button type="button" class="tbtn" id="tPvp">友達と対人戦<small>部屋コードでリアルタイム対戦</small></button>
@@ -12392,6 +12409,7 @@ function deckChangeBlocked(){
    デッキ選択画面の「対戦開始」はここを通る（先攻・後攻は対戦ごとに決め直す） */
 function startCpuMatch(){
  if(deckChangeBlocked())return;
+ analyticsCountMatch(); /* アクセス解析：対戦開始を数える */
  ensureAudio();
  hideTitle();
  document.getElementById("listWrap").classList.remove("open");
@@ -13157,6 +13175,7 @@ function restart(){
  if(pvpInRoom()){pvpRematchWish();return;}
  /* 演出・CPUターンの最中に作り直すと古い処理と混ざるため、その間は待ってもらう */
  if(S&&S.busy&&!S.over&&!titleOpen){toast("処理中は再戦できません。少し待ってください");return;}
+ analyticsCountMatch(); /* アクセス解析：再戦も対戦開始として数える */
  hideTitle();
  document.getElementById("gameover").classList.remove("open");
  closeDetail();
@@ -14006,6 +14025,7 @@ function pvpMaybeStart(){
  pvpSetupMatch(data);
 }
 function pvpSetupMatch(data){
+ analyticsCountMatch(); /* アクセス解析：対人戦の開始も数える（両端末で1回ずつ） */
  PVP.phase="match";
  if(typeof data.matchId==="number")PVP.matchId=data.matchId;
  PVP.myReady=false;PVP.oppReady=false;
@@ -15167,6 +15187,287 @@ function cloudPressConfirmYes(){
  }
 }
 
+/* ================================================================
+   誰か遊んでるか分かる表示（アクセス解析）
+   - いまの人数：Supabase Realtime の presence 専用チャンネルに
+     匿名のランダムIDだけで参加し、タイトルに人数を出す。
+     名前・端末情報は送らない。対戦中も接続を保つので
+     「いま開いて遊んでる画面の数」になる（同じ人が2画面開けば2人分）。
+   - 今日／累計：rankings テーブルの attempts=4 の集計行1つに
+     起動回数・対戦開始回数・最後の日時だけを入れる。
+     attempts は 0=通常 1=ハード 2=決闘 3=クラウド保存 なので、
+     フカミインスパイアのランキングにもクラウド保存にも混ざらず、
+     他の人のデータには触らない。
+     数えるのは公開サイト（GitHub Pages）で開いた時だけ。
+     プレビューやテストで開いても数字は増えない（表示はする）。
+     同時に開いた人がいると読み書きが重なって数回分ずれることがある
+     （友達同士の規模では問題にならない近似値）。
+   通信に失敗してもゲームは止めない。
+   ================================================================ */
+const ANALYTICS_ROW_ID="ketto-analytics-v1";
+const ANALYTICS_PROD_HOST="yutayuta0101-sudo.github.io";
+const PRESENCE_TOPIC="realtime:ketto-presence-v1";
+const presenceState={id:"a"+Math.random().toString(36).slice(2,12),ws:null,joined:false,
+ members:{},refSeq:0,heartbeat:null,watchdog:null,lastRxAt:0,
+ reconnectTimer:null,attempt:0,gen:0};
+let analyticsStats=null,analyticsStatsAt=0,analyticsQueue=Promise.resolve();
+function analyticsIsProd(){
+ try{return location.hostname===ANALYTICS_PROD_HOST;}catch(e){return false;}
+}
+function analyticsPad(n){return (n<10?"0":"")+n;}
+/* 日付の区切りは日本時間（遊ぶ人の「今日」に合わせる） */
+function analyticsJstDay(d){
+ const t=new Date(d.getTime()+9*3600*1000);
+ return t.getUTCFullYear()+"-"+analyticsPad(t.getUTCMonth()+1)+"-"+analyticsPad(t.getUTCDate());
+}
+function analyticsJstLabel(iso){
+ const d=new Date(iso);
+ if(isNaN(d.getTime()))return "";
+ const t=new Date(d.getTime()+9*3600*1000);
+ const hm=analyticsPad(t.getUTCHours())+":"+analyticsPad(t.getUTCMinutes());
+ return analyticsJstDay(d)===analyticsJstDay(new Date())?hm:
+  (t.getUTCMonth()+1)+"/"+t.getUTCDate()+" "+hm;
+}
+function analyticsParseStats(party){
+ let o=party;
+ if(typeof o==="string"){
+  if(!o)return null;
+  try{o=JSON.parse(o);}catch(e){return null;}
+ }
+ if(!o||typeof o!=="object"||o.kind!=="ketto-analytics")return null;
+ const num=v=>typeof v==="number"&&isFinite(v)&&v>=0?Math.floor(v):0;
+ return{v:1,kind:"ketto-analytics",
+  totalOpens:num(o.totalOpens),totalMatches:num(o.totalMatches),
+  day:typeof o.day==="string"?o.day:"",
+  dayOpens:num(o.dayOpens),dayMatches:num(o.dayMatches),
+  lastOpenAt:typeof o.lastOpenAt==="string"?o.lastOpenAt:"",
+  lastMatchAt:typeof o.lastMatchAt==="string"?o.lastMatchAt:""};
+}
+function analyticsRenderStats(){
+ const el=document.getElementById("tPresenceStats");
+ if(!el)return;
+ if(!analyticsStats){el.textContent="";return;}
+ const s=analyticsStats;
+ const last=s.lastMatchAt>s.lastOpenAt?s.lastMatchAt:s.lastOpenAt;
+ const lastLabel=last?analyticsJstLabel(last):"";
+ el.textContent=(s.day===analyticsJstDay(new Date())
+  ?"今日 起動"+s.dayOpens+"回・対戦開始"+s.dayMatches+"回・累計起動"+s.totalOpens+"回"
+  :"今日はまだ起動なし・累計起動"+s.totalOpens+"回")+
+  (lastLabel?"／最後 "+lastLabel:"");
+}
+function analyticsFetchRow(){
+ return cloudFetchWithTimeout(PVP_SUPABASE_URL+
+  "/rest/v1/rankings?select=party,updated_at&client_id=eq."+
+  encodeURIComponent(ANALYTICS_ROW_ID)+"&attempts=eq.4&limit=1",{
+  method:"GET",
+  headers:{apikey:PVP_SUPABASE_KEY,Authorization:"Bearer "+PVP_SUPABASE_KEY}
+ }).then(r=>{
+  if(!r||!r.ok)throw new Error("analytics fetch failed");
+  return r.json();
+ }).then(data=>Array.isArray(data)&&data.length?data[0]:null);
+}
+/* 表示だけの取得（数えない）。タイトルに戻った時に最新化する */
+function analyticsFetchStats(){
+ analyticsStatsAt=Date.now();
+ return analyticsFetchRow().then(row=>{
+  analyticsStats=row?analyticsParseStats(row.party):null;
+  analyticsRenderStats();
+ }).catch(()=>{});
+}
+/* 起動・対戦開始を1回数える。自分の画面内では順番に処理し、
+   読めない時・集計行が壊れている時は上書きしない */
+function analyticsIncrement(kind){
+ if(!analyticsIsProd())return;
+ analyticsQueue=analyticsQueue.then(()=>analyticsFetchRow().then(row=>{
+  let s=row?analyticsParseStats(row.party):null;
+  if(row&&!s)return; /* 読めない集計行は壊さない */
+  if(!s)s={v:1,kind:"ketto-analytics",totalOpens:0,totalMatches:0,
+   day:"",dayOpens:0,dayMatches:0,lastOpenAt:"",lastMatchAt:""};
+  const now=new Date(),nowIso=now.toISOString(),today=analyticsJstDay(now);
+  if(s.day!==today){s.day=today;s.dayOpens=0;s.dayMatches=0;}
+  if(kind==="match"){s.totalMatches++;s.dayMatches++;s.lastMatchAt=nowIso;}
+  else{s.totalOpens++;s.dayOpens++;s.lastOpenAt=nowIso;}
+  return cloudFetchWithTimeout(PVP_SUPABASE_URL+"/rest/v1/rankings",{
+   method:"POST",
+   headers:{apikey:PVP_SUPABASE_KEY,Authorization:"Bearer "+PVP_SUPABASE_KEY,
+    "Content-Type":"application/json",Prefer:"resolution=merge-duplicates"},
+   body:JSON.stringify({client_id:ANALYTICS_ROW_ID,name:"ketto",
+    best_floor:0,clears:0,attempts:4,
+    party:JSON.stringify(s),updated_at:nowIso})
+  }).then(r=>{
+   if(r&&r.ok){analyticsStats=s;analyticsStatsAt=Date.now();analyticsRenderStats();}
+  });
+ })).catch(()=>{});
+}
+function analyticsCountMatch(){
+ try{analyticsIncrement("match");}catch(e){}
+}
+/* ---- いまの人数（presence） ---- */
+function presenceRender(){
+ const text=document.getElementById("tPresenceText");
+ const dot=document.getElementById("tPresenceDot");
+ if(!text||!dot)return;
+ if(presenceState.joined){
+  const n=Math.max(1,Object.keys(presenceState.members).length);
+  text.textContent=n===1?"いま遊んでるのは1人（あなただけ）":
+   "いま遊んでる人 "+n+"人（あなた含む）";
+  dot.className="tpdot on";
+ }else if(presenceState.attempt>=2){
+  text.textContent="いまの人数は確認できません";
+  dot.className="tpdot";
+ }else{
+  text.textContent="いま遊んでる人を確認中…";
+  dot.className="tpdot";
+ }
+}
+function presenceWsSend(obj){
+ if(presenceState.ws&&presenceState.ws.readyState===1){
+  try{presenceState.ws.send(JSON.stringify(obj));return true;}catch(e){}
+ }
+ return false;
+}
+function presenceClearTimers(){
+ if(presenceState.heartbeat){clearInterval(presenceState.heartbeat);presenceState.heartbeat=null;}
+ if(presenceState.watchdog){clearInterval(presenceState.watchdog);presenceState.watchdog=null;}
+}
+function presenceScheduleReconnect(){
+ if(presenceState.reconnectTimer)return;
+ const delay=Math.min(15000,1000*Math.pow(2,presenceState.attempt));
+ presenceState.attempt++;
+ presenceRender();
+ presenceState.reconnectTimer=setTimeout(()=>{
+  presenceState.reconnectTimer=null;
+  presenceConnect();
+ },delay);
+}
+function presenceConnect(){
+ if(presenceState.ws&&presenceState.ws.readyState<=1)return;
+ if(typeof WebSocket==="undefined"){presenceState.attempt=99;presenceRender();return;}
+ const gen=++presenceState.gen;
+ const host=PVP_SUPABASE_URL.replace(/^https?:\/\//,"");
+ let ws;
+ try{
+  ws=new WebSocket("wss://"+host+"/realtime/v1/websocket?apikey="+
+   encodeURIComponent(PVP_SUPABASE_KEY)+"&vsn=1.0.0");
+ }catch(e){presenceScheduleReconnect();return;}
+ presenceState.ws=ws;presenceState.joined=false;presenceState.lastRxAt=Date.now();
+ const joinRef=String(++presenceState.refSeq);
+ const joinTimer=setTimeout(()=>{
+  if(presenceState.gen===gen&&!presenceState.joined){
+   try{ws.close();}catch(e){}
+  }
+ },9000);
+ ws.onopen=()=>{
+  if(presenceState.ws!==ws||presenceState.gen!==gen)return;
+  presenceState.lastRxAt=Date.now();
+  presenceWsSend({topic:PRESENCE_TOPIC,event:"phx_join",
+   payload:{config:{broadcast:{ack:false,self:false},
+     presence:{key:presenceState.id},private:false},
+    access_token:PVP_SUPABASE_KEY},
+   ref:joinRef});
+  presenceClearTimers();
+  presenceState.heartbeat=setInterval(()=>{
+   presenceWsSend({topic:"phoenix",event:"heartbeat",payload:{},
+    ref:String(++presenceState.refSeq)});
+  },25000);
+  presenceState.watchdog=setInterval(()=>{
+   if(presenceState.ws!==ws||!presenceState.joined)return;
+   if(Date.now()-presenceState.lastRxAt>50000){
+    try{ws.close();}catch(e){} /* onclose で再接続する */
+   }
+  },5000);
+ };
+ ws.onmessage=ev=>{
+  if(presenceState.ws!==ws||presenceState.gen!==gen)return;
+  presenceState.lastRxAt=Date.now();
+  let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+  if(!m||m.topic!==PRESENCE_TOPIC)return;
+  if(m.event==="phx_reply"&&m.ref===joinRef){
+   clearTimeout(joinTimer);
+   if(m.payload&&m.payload.status==="ok"){
+    presenceState.joined=true;presenceState.attempt=0;
+    presenceWsSend({topic:PRESENCE_TOPIC,event:"presence",
+     payload:{type:"presence",event:"track",
+      payload:{id:presenceState.id}},
+     ref:String(++presenceState.refSeq)});
+    presenceRender();
+   }else{
+    try{ws.close();}catch(e){}
+   }
+   return;
+  }
+  if(m.event==="presence_state"){
+   presenceState.members={};
+   Object.keys(m.payload||{}).forEach(id=>{
+    presenceState.members[id]=(m.payload[id]&&m.payload[id].metas)||[];
+   });
+   presenceRender();
+   return;
+  }
+  if(m.event==="presence_diff"){
+   const joins=(m.payload&&m.payload.joins)||{};
+   const leaves=(m.payload&&m.payload.leaves)||{};
+   Object.keys(joins).forEach(id=>{
+    presenceState.members[id]=(joins[id]&&joins[id].metas)||[];
+   });
+   Object.keys(leaves).forEach(id=>{
+    const gone=((leaves[id]&&leaves[id].metas)||[]).map(x=>x.phx_ref);
+    presenceState.members[id]=(presenceState.members[id]||[])
+     .filter(x=>!gone.includes(x.phx_ref));
+    if(!presenceState.members[id].length)delete presenceState.members[id];
+   });
+   presenceRender();
+  }
+ };
+ ws.onclose=()=>{
+  clearTimeout(joinTimer);
+  if(presenceState.ws!==ws||presenceState.gen!==gen)return;
+  presenceState.ws=null;presenceState.joined=false;
+  presenceClearTimers();
+  presenceScheduleReconnect();
+ };
+ ws.onerror=()=>{};
+}
+/* アプリ切替・画面ロックから戻った時は、接続を点検して
+   切れていれば待たずに再接続する（人数が古いままにならない） */
+function presenceCheckOnReturn(){
+ if(!presenceState.ws||presenceState.ws.readyState>=2){
+  if(presenceState.reconnectTimer){
+   clearTimeout(presenceState.reconnectTimer);presenceState.reconnectTimer=null;
+  }
+  presenceState.attempt=0;
+  presenceConnect();
+  presenceRender();
+  return;
+ }
+ if(presenceState.ws.readyState===1&&presenceState.joined){
+  if(Date.now()-presenceState.lastRxAt>30000){
+   try{presenceState.ws.close();}catch(e){}
+   return;
+  }
+  presenceWsSend({topic:"phoenix",event:"heartbeat",payload:{},
+   ref:String(++presenceState.refSeq)});
+ }
+}
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden)presenceCheckOnReturn();
+});
+window.addEventListener("pageshow",()=>presenceCheckOnReturn());
+window.addEventListener("online",()=>presenceCheckOnReturn());
+/* タイトルに戻るたび人数と集計を最新にする（集計は30秒に1回まで） */
+function analyticsOnShowTitle(){
+ try{
+  presenceCheckOnReturn();
+  if(Date.now()-analyticsStatsAt>30000)analyticsFetchStats();
+ }catch(e){}
+}
+try{
+ presenceConnect();
+ presenceRender();
+ if(analyticsIsProd())analyticsIncrement("open");
+ else analyticsFetchStats();
+}catch(e){}
+
 /* ---------- タイトル画面 ---------- */
 function syncTitleInert(){
  /* タイトル表示中は裏の対戦画面を操作・読み上げ対象から外す */
@@ -15195,6 +15496,7 @@ function showTitle(){
  if(pvpInRoom())return; /* 部屋にいる間はタイトルに戻らない */
  titleOpen=true;
  syncTitle();
+ analyticsOnShowTitle(); /* いまの人数・今日の回数を最新にする */
  document.getElementById("titleWrap").classList.add("open");
  syncTitleInert();
 }
