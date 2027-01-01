@@ -1557,8 +1557,14 @@ header{flex:none;height:40px}
    高さに固定する（bindPager付近のロック処理） */
 .sheet:has(.pager),.sheet.heightlocked{display:flex;flex-direction:column}
 .sheet:has(.pager)>*,.sheet.heightlocked>*{flex:none}
+/* 余白がある時だけ伸ばしてページ送りを下へ寄せる。中身がシートの
+   最大高さを超える時は縮めない（flex-shrink:0）。縮めると囲みの
+   枠だけが小さくなり、中のボタンが下の要素に重なって表示される
+   （CPU対戦のデッキ選択で発生）。超えた分はシート側でスクロール */
 .sheet>#dexResults,.sheet>#bResults,.sheet>.deckgroup:has(.pager){
- flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ flex:1 0 auto;display:flex;flex-direction:column}
+.sheet>#dexResults>*,.sheet>#bResults>*,.sheet>.deckgroup:has(.pager)>*{
+ flex:none}
 .sheet .pager{margin-top:auto;padding-top:8px}
 .sheet.heightlocked>*:last-child{margin-top:auto}
 /* カード一覧タイル（2列・横型）。名前も種族も省略せず折り返す */
