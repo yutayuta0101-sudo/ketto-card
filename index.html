@@ -1543,6 +1543,10 @@ header{flex:none;height:40px}
 .tabbtn small{display:block;font-size:9.5px;font-weight:700;opacity:.85}
 .tabrow.sets .tabbtn{font-size:11px;padding:4px 1px}
 .tabrow.sets .tabbtn small{font-size:8.5px}
+/* 「すべて」を足した構築の弾タブは9個並ぶので少し詰める */
+.tabrow.sets.withall{gap:4px}
+.tabrow.sets.withall .tabbtn{font-size:10px;padding:4px 0}
+.tabrow.sets.withall .tabbtn small{font-size:8px}
 /* ページ送り */
 .pager{display:flex;align-items:center;gap:8px;margin-top:8px}
 .pager button{flex:0 1 96px;min-width:0;min-height:38px;padding:4px 6px;border-radius:5px;
@@ -12146,8 +12150,15 @@ const SET_POOLS={"DM-01":DM01_CARDS,"DM-02":DM02_CARDS,"DM-03":DM03_CARDS,
  "DM-04":DM04_CARDS,"DM-05":DM05_CARDS,"DM-06":DM06_CARDS,"DM-07":DM07_CARDS,"DM-08":DM08_CARDS};
 const SET_NAMES={"DM-02":"進化獣降臨・","DM-03":"超戦士襲撃・","DM-04":"闇騎士団・",
  "DM-05":"漂流大陸・","DM-06":"闘魂編1・","DM-07":"時空超獣・","DM-08":"超神龍・"};
-function setTabsHTML(current,attr){
- return "<div class='tabrow sets'>"+Object.keys(SET_POOLS).map(x=>
+/* includeAll の時は DM-01 の横（左端）に「すべて」を足す。
+   弾で分けず全600種から選べる（文明タブの絞り込みはそのまま効く）。
+   デッキ構築だけが使い、図鑑は今まで通り弾ごと */
+function setTabsHTML(current,attr,includeAll){
+ const allTab=includeAll?
+  '<button class="tabbtn'+(current==="all"?" on":"")+'" '+attr+'="all">すべて'+
+  "<small>全"+DM_CARDS.length+"種</small></button>":"";
+ return "<div class='tabrow sets"+(includeAll?" withall":"")+"'>"+allTab+
+  Object.keys(SET_POOLS).map(x=>
   '<button class="tabbtn'+(current===x?" on":"")+'" '+attr+'="'+x+'">'+x+
   "<small>"+(SET_NAMES[x]||"")+SET_POOLS[x].length+"種</small></button>").join("")+"</div>";
 }
@@ -12611,7 +12622,8 @@ function builderCardsList(){
   return filterCards(distinct,builder);
  }
  if(textSearchActive(builder))return filterCards(DM_CARDS,builder);
- const pool=SET_POOLS[builder.set]||DM01_CARDS;
+ /* 弾タブ「すべて」では全600種が母集団（文明タブで絞る） */
+ const pool=builder.set==="all"?DM_CARDS:(SET_POOLS[builder.set]||DM01_CARDS);
  return filterCards(pool.filter(c=>c.civ===builder.civ),builder);
 }
 function builderResultsHTML(){
@@ -12688,8 +12700,8 @@ function showBuilder(){
    html+=searchControlsHTML(builder,"b",
      builder.view==="deck"?"デッキ内を検索　例：ドラゴン":"例：ボルメテウス／ドラゴン／ブロッカー");
    if(builder.view==="cards"){
-     const pool=SET_POOLS[builder.set]||DM01_CARDS;
-     html+=setTabsHTML(builder.set,"data-bset");
+     const pool=builder.set==="all"?DM_CARDS:(SET_POOLS[builder.set]||DM01_CARDS);
+     html+=setTabsHTML(builder.set,"data-bset",true);
      html+=civTabsHTML(builder.civ,"data-bciv",pool);
    }
    html+="<div id='bResults'>"+builderResultsHTML()+"</div>";
