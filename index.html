@@ -1510,6 +1510,18 @@ header{flex:none;height:40px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .grid2 .act{margin:0}
 .grid2 .span2{grid-column:1/-1}
+/* デッキ選択画面のまとまり：役割ごとに金縁の囲みで分け、
+   見出しで「いま何を選ぶ場所か」が一目で分かるようにする */
+.deckgroup{margin-top:8px;padding:7px 8px 8px;border:1.5px solid rgba(232,199,102,.55);
+ border-radius:8px;background:rgba(4,8,28,.48);
+ box-shadow:inset 0 1px 0 rgba(255,233,168,.16),inset 0 0 18px rgba(0,0,22,.35)}
+.deckgroup-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.deckgroup-head h3{margin:0;font-size:13px;color:var(--goldbright);white-space:nowrap}
+.deckgroup-head span{font-size:10.5px;font-weight:700;color:#aebfe8;text-align:right;line-height:1.35}
+.deckgroup .tabrow{margin:5px 0 0}
+.deckgroup .grid2{margin-top:6px}
+.deckgroup .pager{margin-top:6px}
+.deckgroup-sub{margin-top:8px;font-size:11.5px;font-weight:900;color:#f3e3b3}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
 .slotgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:6px 0}
 .slotgrid .tabbtn{font-size:11px;padding:4px 1px}
@@ -1539,9 +1551,19 @@ header{flex:none;height:40px}
  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 0 rgba(0,0,16,.6)}
 .pager button:disabled{opacity:.38;cursor:default}
 .pager span{flex:1;min-width:0;text-align:center;font-size:12px;font-weight:900;color:#f3e3b3;line-height:1.35}
+/* ページ送りのあるシートは、ページごとの中身の長さ（最終ページの
+   件数・文字の折り返し）で「前へ／次へ」が動かないよう、ページ送りを
+   シートの下側へ寄せる。シートの高さ自体はJS側でページ送り前の
+   高さに固定する（bindPager付近のロック処理） */
+.sheet:has(.pager),.sheet.heightlocked{display:flex;flex-direction:column}
+.sheet:has(.pager)>*,.sheet.heightlocked>*{flex:none}
+.sheet>#dexResults,.sheet>#bResults,.sheet>.deckgroup:has(.pager){
+ flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.sheet .pager{margin-top:auto;padding-top:8px}
+.sheet.heightlocked>*:last-child{margin-top:auto}
 /* カード一覧タイル（2列・横型）。名前も種族も省略せず折り返す */
 .tilegrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.tile{display:flex;align-items:center;gap:7px;min-width:0;text-align:left;cursor:pointer;
+.tile{display:flex;align-items:center;gap:7px;min-width:0;min-height:64px;text-align:left;cursor:pointer;
  background:var(--glass);border:1px solid var(--goldline);border-radius:5px;color:#f2e9d0;
  padding:5px 7px;font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 0 rgba(0,0,16,.6)}
 .tile:active{transform:translateY(1px)}
@@ -1594,7 +1616,7 @@ header{flex:none;height:40px}
 .manapickbtn .pickmark{font-size:11px;min-height:14px}
 .manapickstat{margin-top:7px;font-size:12px;line-height:1.5}
 /* 効果一覧タイル */
-.fxtile{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left;
+.fxtile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0;min-height:54px;text-align:left;
  cursor:pointer;background:var(--glass);border:1px solid var(--goldline);border-radius:5px;
  color:#f2e9d0;padding:6px 8px;font:inherit;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 0 rgba(0,0,16,.6)}
@@ -1603,6 +1625,7 @@ header{flex:none;height:40px}
 /* 短いビューポート: シートをさらに詰める */
 @media (max-height:700px){
  .sheet{padding-top:8px}
+ .deckgroup{margin-top:6px;padding:6px 7px 7px}
  .sheet h2{font-size:15px}
  .act{min-height:38px;font-size:13.5px}
  .tabbtn{min-height:32px;font-size:11.5px}
@@ -1672,15 +1695,15 @@ header{flex:none;height:40px}
 .deckstat{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;font-weight:900;color:#f3e3b3;margin:2px 0 6px}
 .deckstat .full{color:#7fe67a}
 .civdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;vertical-align:-1px;border:1px solid #0008}
-.btile{display:flex;align-items:center;gap:6px;min-width:0;text-align:left;
+.btile{display:flex;align-items:center;gap:6px;min-width:0;min-height:74px;text-align:left;
  background:var(--glass);border:1px solid var(--goldline);border-radius:5px;color:#f2e9d0;
- padding:5px 6px;font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 0 rgba(0,0,16,.6)}
+ padding:3px 6px;font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 0 rgba(0,0,16,.6)}
 .btile .gthumb{width:32px;height:43px}
 .btile .tmain{flex:1;min-width:0;cursor:pointer;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0}
 .btile b{display:block;font-size:11px;line-height:1.25;word-break:break-all}
 .btile small{display:block;color:#aebfe8;font-size:10px;line-height:1.35;margin-top:1px;word-break:break-all}
 .cntctl{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}
-.cntbtn{width:30px;height:26px;border-radius:5px;border:1px solid var(--goldline);
+.cntbtn{width:30px;height:24px;border-radius:5px;border:1px solid var(--goldline);
  background:#232f6e;color:#ffe9a8;font:inherit;font-size:15px;font-weight:900;line-height:1;cursor:pointer;padding:0}
 .cntbtn:disabled{opacity:.35;cursor:default}
 .cntctl .cnt{font-size:12px;font-weight:900;color:#ffe9a8;line-height:1.1}
@@ -1724,7 +1747,13 @@ header{flex:none;height:40px}
 /* ================================================================
    遊び方ガイド（ページ送り・スクロールなし）と保存状態表示
    ================================================================ */
-.guidepage{min-height:306px}
+/* ガイドは高さを固定し、本文だけ内側でスクロールさせる。
+   ページごとに本文の長さが違っても「前へ／次へ」と閉じるボタンの
+   位置が動かず、同じ場所を押し続けられる */
+.guidewrap{display:flex;flex-direction:column;
+ height:min(700px,calc(100dvh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) - 20px))}
+.guidepage{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.guidewrap .guidefoot,.guidewrap .actrow{flex:none}
 .guidepage h3{margin:0 0 6px;font-size:15px}
 .glead{font-size:13px;line-height:1.55;margin:0 0 8px;color:#e8eeff}
 .glead b{color:#ffe9a8}
@@ -1752,13 +1781,11 @@ header{flex:none;height:40px}
  background:rgba(20,60,40,.55);border:1px solid rgba(110,230,160,.55);color:#d8ffe8}
 .savestate.warn{background:rgba(80,32,20,.6);border-color:rgba(255,160,120,.65);color:#ffe2d8}
 @media (max-height:700px){
- .guidepage{min-height:262px}
  .glead{font-size:12.5px}
  .grow{padding:5px 1px}.grow p{font-size:12px;line-height:1.45}
  .gd-row{padding:4px 8px}.gd-row span{font-size:11px}
 }
 @media (max-height:600px){
- .guidepage{min-height:228px}
  .guidepage h3{font-size:14px}
  .glead{font-size:12px;line-height:1.45;margin-bottom:6px}
  .grow p{font-size:11.5px}
@@ -2167,7 +2194,10 @@ header{flex:none;height:40px}
 #deckStart small{font-size:11.5px}
 /* デッキ選択の長押し詳細。長押し中は金枠で効いていることを見せ、
    詳細は見出し＋戻るボタンを上に貼り付けて一覧だけスクロールする */
-.deckpick{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.deckpick{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+ /* 説明文の行数でボタン高さがページごとに変わり、ページ送りが
+    ずれないよう高さをそろえる（長い自作デッキ名は伸びてよい） */
+ min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .act.pressing{filter:brightness(1.18);outline:2px solid #ffe9a8;outline-offset:1px}
 .deckdetail-head{position:sticky;top:-10px;z-index:3;display:flex;align-items:flex-start;gap:8px;
  margin:-10px -12px 8px;padding:10px 12px 8px;
@@ -4378,6 +4408,57 @@ function pagerHTML(page,pages,total,unit){
 function bindPager(onPage){
  document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>onPage(+b.dataset.page));
 }
+/* ページ送りのあるシートは開いた時点で高さを固定し、1ページ目から
+   ページ送りを下へ寄せた配置にする（後から固定すると余白の分だけ
+   1ページ目とずれるため） */
+function scheduleSheetLock(sheet){
+ if(!sheet)return;
+ requestAnimationFrame(()=>{
+  if(!sheet.querySelector(".pager"))return;
+  sheet.style.minHeight=Math.max(sheet.getBoundingClientRect().height,
+   parseFloat(sheet.style.minHeight)||0)+"px";
+  sheet.classList.add("heightlocked");
+ });
+}
+/* ページ送りで「前へ／次へ」の位置が動かないようにする。
+   最終ページは件数が少なく、文字の折り返しでも中身の高さが
+   ページごとに変わるため、ページ送りの直前のシート高さを
+   min-heightとして固定し、CSS側でページ送りを下へ寄せる。
+   ページ送りが無くなった画面（絞り込みで1ページ以下等）では
+   固定を外して自然な高さに戻す。ガイドは専用の固定レイアウト */
+(function lockPagerSheetHeight(){
+ function sync(sheet,lockHeight){
+  if(!sheet)return;
+  requestAnimationFrame(()=>{
+   if(lockHeight){
+    sheet.style.minHeight=
+     Math.max(lockHeight,parseFloat(sheet.style.minHeight)||0)+"px";
+    sheet.classList.add("heightlocked");
+   }else if(!sheet.querySelector(".pager")&&
+     !sheet.classList.contains("heightlocked")){
+    sheet.style.minHeight="";
+   }
+  });
+ }
+ /* ページ送り・タブ・枚数ボタン・検索入力は、押した直後に中身の
+    高さが変わってボタン自体が動くことがあるので、操作前の高さを
+    固定してから中身を差し替える */
+ document.addEventListener("click",e=>{
+  if(!e.target.closest)return;
+  const btn=e.target.closest("[data-page],.tabbtn,.cntbtn");
+  const sheet=e.target.closest(".sheet");
+  if(!sheet)return;
+  sync(sheet,btn?sheet.getBoundingClientRect().height:0);
+ },true);
+ ["input","change"].forEach(type=>document.addEventListener(type,e=>{
+  const sheet=e.target.closest?e.target.closest(".sheet"):null;
+  if(sheet)sync(sheet,sheet.getBoundingClientRect().height);
+ },true));
+ window.addEventListener("resize",()=>{
+  document.querySelectorAll(".sheet").forEach(s=>{
+   s.style.minHeight="";s.classList.remove("heightlocked");});
+ });
+})();
 /* シートが開いた直後のタップは受け付けない。盤面をタップして
    開いた詳細の「召喚する」や、攻撃の直後に出たブロック／
    S・トリガー選択を、同じ勢いの二度押しで誤って押してしまう
@@ -5540,6 +5621,7 @@ function chooseManaPayment(def){
  return new Promise((resolve,reject)=>{
    PVP.promptReject=reject;
    const wrap=document.getElementById("promptWrap"),sheet=document.getElementById("promptSheet");
+   sheet.style.minHeight="";sheet.classList.remove("heightlocked"); /* 高さ固定は選択ごとにやり直す */
    function valid(){
      const sel=untapped.filter(m=>selected.has(m.uid));
      return sel.length===cost&&sel.some(m=>byId(m.defId).civ===def.civ);
@@ -5592,6 +5674,7 @@ function chooseManaPayment(def){
        setStep("マナ支払いをキャンセルした");updateStepHint();
        await wait(220);resolve(null);};
      bindPeek(sheet);bindGraveBtn(sheet);bindConfirmBtn(sheet);
+     scheduleSheetLock(sheet);
    }
    sheet.scrollTop=0;wrap.classList.remove("peek");
    markSheetOpen("promptWrap");wrap.classList.add("open");draw();
@@ -5756,6 +5839,7 @@ function promptChoiceLocal(title,desc,options){
  return new Promise((resolve,reject)=>{
    PVP.promptReject=reject; /* 降参・切断時に選択待ちを中断できるようにする */
    const wrap=document.getElementById("promptWrap"),sheet=document.getElementById("promptSheet");
+   sheet.style.minHeight="";sheet.classList.remove("heightlocked"); /* 高さ固定は選択ごとにやり直す */
    /* 選択肢が多い時（山札・墓地・マナ・手札からの選択など）は
       ページ送りにして、シート内スクロールなしで選べるようにする */
    const per=pageSize("prompt"),pages=Math.max(1,Math.ceil(options.length/per));
@@ -5771,6 +5855,7 @@ function promptChoiceLocal(title,desc,options){
           '<button class="act optdetailbtn" data-detail-i="'+i+'" aria-expanded="false">詳細</button></div>'+
           '<div class="promptdetail" id="pd'+i+'" hidden>'+promptCardDetail(o.defId)+"</div></div>";
        }).join("")+"</div>"+pagerHTML(page,pages,options.length,"件");
+     scheduleSheetLock(sheet);
      sheet.scrollTop=0;
      sheet.querySelectorAll("[data-detail-i]").forEach(b=>b.onclick=()=>{
        const panel=document.getElementById("pd"+b.dataset.detailI);
@@ -10092,6 +10177,8 @@ function openDetail(html,anchorBottom){
  if(promptOpen)return; /* 選択待ち中は詳細を開かない（タップは選択として働く） */
  handDetailNav=null; /* 手札詳細は開いた直後にhandCardTapが設定し直す */
  const s=document.getElementById("detailSheet");
+ s.style.minHeight="";s.classList.remove("heightlocked"); /* 高さ固定は画面ごとにやり直す */
+ scheduleSheetLock(s);
  s.innerHTML='<button class="dx" id="dX" aria-label="詳細を閉じる">✕</button>'+html;
  s.scrollTop=0;
  /* 手札詳細は下端に寄せ、マナチャージする等の操作ボタンの位置を
@@ -11842,6 +11929,8 @@ const CHECKLIST=[
 ];
 function openList(html){
  const s=document.getElementById("listSheet");s.innerHTML=html;
+ s.style.minHeight="";s.classList.remove("heightlocked"); /* 高さ固定は画面ごとにやり直す */
+ scheduleSheetLock(s);
  markSheetOpen("listWrap");
  document.getElementById("listWrap").classList.add("open");
 }
@@ -12087,7 +12176,7 @@ function showDex(set,civ,page){
 function slotCopyHTML(){
  const saved=SLOT_INDICES.filter(i=>savedDecks[i]);
  if(!saved.length)return "";
- return "<h3>保存スロットのコードをコピー</h3><div class='grid2' style='margin-top:0'>"+
+ return "<div class='deckgroup-sub'>保存スロットのコードをコピー</div><div class='grid2'>"+
   saved.map(i=>"<button class='act' data-slot-copy='"+i+"'>スロット"+(i+1)+
    "<small>"+esc(savedDecks[i].name)+"</small></button>").join("")+"</div>";
 }
@@ -12229,18 +12318,24 @@ function showDecks(side,page){
    '（タップで選択、長押しして離すと詳細）" title="長押しして離すと詳細">'+
    (current===k?"✓ ":"")+esc(DECKS[k].name)+"<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("");
  openList("<h2>"+(titleOpen?"CPU対戦":"デッキ選択")+"</h2>"+
-  "<div class='sub'>あなたとCPUのデッキを選んで、「対戦開始」を押してください。デッキを長押しすると中身が見られます。</div>"+
+  "<div class='sub'>あなたとCPUのデッキを選んで、「対戦開始」を押してください。</div>"+
+  "<section class='deckgroup'><div class='deckgroup-head'><h3>デッキを選ぶ</h3>"+
+  "<span>デッキを長押しすると中身が見られます</span></div>"+
   "<div class='tabrow decktabs'>"+
   '<button class="tabbtn'+(side==="me"?" on":"")+'" data-deck-side="me" aria-pressed="'+(side==="me")+'">あなたのデッキ<small>'+esc(DECKS[deckMe].name)+"</small></button>"+
   '<button class="tabbtn'+(side==="cpu"?" on":"")+'" data-deck-side="cpu" aria-pressed="'+(side==="cpu")+'">CPUのデッキ<small>'+esc(DECKS[deckCpu].name)+"</small></button></div>"+
   "<div class='grid2'>"+btns+"</div>"+
-  pagerHTML(page,pages,keys.length,"種")+
+  pagerHTML(page,pages,keys.length,"種")+"</section>"+
   "<div class='grid2'><button class='act primary span2' id='deckStart'>対戦開始<small>あなた："+
-   esc(DECKS[deckMe].name)+" ／ CPU："+esc(DECKS[deckCpu].name)+"</small></button>"+
+   esc(DECKS[deckMe].name)+" ／ CPU："+esc(DECKS[deckCpu].name)+"</small></button></div>"+
+  "<section class='deckgroup'><div class='deckgroup-head'><h3>デッキを作る・読み込む</h3>"+
+  "<span>自作デッキとコード共有</span></div>"+
+  "<div class='grid2'>"+
   "<button class='act' id='openBuilder'>デッキを自由構築する<small>40枚を組んで保存</small></button>"+
-  "<button class='act' id='openCodeLoad'>コードを貼って読み込む<small>友達のデッキコードを復元</small></button>"+
-  "<button class='act span2' id='listClose'>"+(titleOpen?"タイトルに戻る":"閉じる")+"</button></div>"+
-  slotCopyHTML());
+  "<button class='act' id='openCodeLoad'>コードを貼って読み込む<small>友達のデッキコードを復元</small></button></div>"+
+  slotCopyHTML()+"</section>"+
+  "<div class='grid2'><button class='act span2' id='listClose'>"+
+  (titleOpen?"タイトルに戻る":"閉じる")+"</button></div>");
  document.getElementById("deckStart").onclick=startCpuMatch;
  document.getElementById("listClose").onclick=()=>document.getElementById("listWrap").classList.remove("open");
  document.getElementById("openBuilder").onclick=()=>openBuilder(0);
@@ -12341,7 +12436,9 @@ function builderResultsHTML(){
    "から検索："+cards.length+"種見つかりました</div>";
  if(!cards.length)
   return html+"<div class='emptyresult'>見つかりませんでした。<br>絞り込みを変えるか、名前の一部・種族・効果の言葉で探せます。</div>";
- const per=Math.max(6,Math.min(12,pageSize("tile")-2));
+ /* 構築はスロット・検索・タブ類で上部が高いので、ページ送りと
+    戻るボタンが画面内に収まる件数にする */
+ const per=Math.max(6,Math.min(window.innerHeight>=980?12:8,pageSize("tile")-2));
  const pages=Math.max(1,Math.ceil(cards.length/per));
  builder.page=Math.max(0,Math.min(builder.page,pages-1));
  html+="<div class='tilegrid'>"+cards.slice(builder.page*per,builder.page*per+per)
@@ -12953,13 +13050,13 @@ function showGuide(page,firstTime){
  const pages=guidePages();
  guidePage=Math.max(0,Math.min(pages.length-1,page||0));
  const pg=pages[guidePage];
- openList("<h2>遊び方ガイド</h2><div class='sub'>初めての人向けに、画面の見方と対戦の流れをまとめました。</div>"+
+ openList("<div class='guidewrap'><h2>遊び方ガイド</h2><div class='sub'>初めての人向けに、画面の見方と対戦の流れをまとめました。</div>"+
   "<div class='guidepage'><h3>"+(guidePage+1)+". "+pg.title+"</h3>"+pg.html+"</div>"+
   "<div class='guidefoot'><button id='guidePrev' "+(guidePage<=0?"disabled":"")+">前へ</button>"+
   "<span>"+(guidePage+1)+" / "+pages.length+"ページ</span>"+
   "<button id='guideNext' "+(guidePage>=pages.length-1?"disabled":"")+">次へ</button></div>"+
   "<div class='actrow'><button class='act primary' id='guideClose'>"+
-  (guideFirstTime?"対戦をはじめる":"閉じる")+"</button></div>");
+  (guideFirstTime?"対戦をはじめる":"閉じる")+"</button></div></div>");
  document.getElementById("guidePrev").onclick=()=>showGuide(guidePage-1);
  document.getElementById("guideNext").onclick=()=>showGuide(guidePage+1);
  document.getElementById("guideClose").onclick=closeGuide;
@@ -13655,11 +13752,15 @@ function showPvpDecks(page){
   (PVP.deckKey===k?"✓ ":"")+esc(DECKS[k].name)+
   "<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("");
  openList("<h2>対人戦のデッキ選択</h2><div class='sub'>保存デッキ・構築デッキ・既定デッキから選べます。"+
-  "文明が対戦ごとに変わるデッキは、準備OKの時点で決まります。デッキを長押しすると中身が見られます。</div>"+
-  "<div class='grid2'>"+btns+"</div>"+pagerHTML(page,pages,keys.length,"種")+
-  "<div class='grid2' style='margin-top:8px'>"+
-  "<button class='act' id='pvpOpenBuilder'>デッキを自由構築する<small>DM-01〜DM-08から40枚を組んで保存</small></button>"+
-  "<button class='act' id='pvpBackLobby'>部屋に戻る</button></div>");
+  "文明が対戦ごとに変わるデッキは、準備OKの時点で決まります。</div>"+
+  "<section class='deckgroup'><div class='deckgroup-head'><h3>デッキを選ぶ</h3>"+
+  "<span>デッキを長押しすると中身が見られます</span></div>"+
+  "<div class='grid2'>"+btns+"</div>"+pagerHTML(page,pages,keys.length,"種")+"</section>"+
+  "<section class='deckgroup'><div class='deckgroup-head'><h3>デッキを作る</h3>"+
+  "<span>組んで保存したデッキも使えます</span></div>"+
+  "<div class='grid2'>"+
+  "<button class='act span2' id='pvpOpenBuilder'>デッキを自由構築する<small>DM-01〜DM-08から40枚を組んで保存</small></button></div></section>"+
+  "<div class='grid2'><button class='act span2' id='pvpBackLobby'>部屋に戻る</button></div>");
  document.getElementById("pvpBackLobby").onclick=showPvpLobby;
  document.getElementById("pvpOpenBuilder").onclick=()=>openBuilder(0);
  bindPager(d=>showPvpDecks(page+d));
