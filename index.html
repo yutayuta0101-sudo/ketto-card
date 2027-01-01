@@ -2192,18 +2192,121 @@ header{flex:none;height:40px}
  background:linear-gradient(180deg,rgba(150,35,45,.4),rgba(80,12,24,.5))}
 #mSurrenderCpu small{display:inline;margin-left:8px}
 
-/* CPU対戦のデッキ選択画面。タブ自体に今選んでいるデッキ名を出し、
-   対戦開始ボタンにも組み合わせを出すので、選んだ結果がその場で分かる */
-.decktabs .tabbtn{min-height:44px;font-size:13px}
-.decktabs .tabbtn small{font-size:11px;margin-top:1px}
-#deckStart{min-height:56px;font-size:17px}
-#deckStart small{font-size:11.5px}
+/* CPU対戦／対人戦のデッキ選択画面。スクロールなしで1画面に収めるため
+   見出しと説明を1行にまとめ、デッキ札・ページ送り・下段ボタンを詰め、
+   役割ごとに色を分ける（選ぶ＝青、作る・読み込む＝緑、開始＝金。
+   あなた＝青、CPU＝赤。自作＝緑、環境ランダム＝紫、既定＝青） */
+.deckheadrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.deckheadrow h2{margin:0;white-space:nowrap}
+.deckheadrow span{font-size:10.5px;font-weight:700;color:#aebfe8;text-align:right;line-height:1.35}
+.deckgroup.pick{margin-top:7px;padding:6px 7px 7px;border-color:rgba(96,180,255,.65);
+ background:linear-gradient(180deg,rgba(16,52,110,.5),rgba(4,10,36,.55))}
+.deckgroup.make{margin-top:7px;padding:6px 7px 7px;border-color:rgba(80,220,160,.55);
+ background:linear-gradient(180deg,rgba(10,64,44,.45),rgba(3,26,20,.55))}
+.deckgroup.make .deckgroup-head h3{color:#8ff0c0}
+.deckgroup .pager button{min-height:32px}
+.deckgroup .pager span{font-size:11.5px}
+.decknote{margin-top:6px;font-size:10.5px;line-height:1.4;color:#aebfe8;text-align:center}
+.deckgroup .decktabs{margin-top:0}
+.decktabs .tabbtn{min-height:42px;font-size:13px;padding:3px 4px}
+.decktabs .tabbtn small{font-size:11px;margin-top:1px;opacity:1}
+.decktabs .side-me{border-color:rgba(96,180,255,.55);
+ background:linear-gradient(180deg,rgba(24,74,140,.85),rgba(8,30,72,.92))}
+.decktabs .side-me small{color:#9fd8ff}
+.decktabs .side-me.on{background:linear-gradient(180deg,#57b6ff,#1c6fd6 60%,#0f4fa8);
+ border-color:#bfe9ff;color:#fff}
+.decktabs .side-me.on small{color:#d8f1ff}
+.decktabs .side-cpu{border-color:rgba(255,140,120,.5);
+ background:linear-gradient(180deg,rgba(110,36,44,.85),rgba(52,14,24,.92))}
+.decktabs .side-cpu small{color:#ffb3a0}
+.decktabs .side-cpu.on{background:linear-gradient(180deg,#ff9a8a,#e0524d 60%,#a82a32);
+ border-color:#ffd3c8;color:#fff}
+.decktabs .side-cpu.on small{color:#ffe3de}
+.deckstartrow{display:flex;gap:6px;margin-top:8px}
+#deckStart{flex:2.2;min-width:0;min-height:54px;font-size:17px;padding:5px 8px}
+#deckStart small{font-size:11px;line-height:1.3}
+.deckback{flex:1;min-width:0;min-height:54px}
+.makebtn{min-height:46px;font-size:13.5px;padding:5px 7px}
+.makebtn small{font-size:10px;line-height:1.3;opacity:1}
+.make-builder{border-color:rgba(80,220,160,.65);
+ background:linear-gradient(180deg,rgba(18,92,62,.9),rgba(6,44,32,.95))}
+.make-builder small{color:#a9e8c8}
+.make-code{border-color:rgba(190,140,255,.6);
+ background:linear-gradient(180deg,rgba(72,44,120,.9),rgba(34,20,66,.95))}
+.make-code small{color:#dcc8ff}
+/* 保存スロットのコードコピーはチップ列にして高さを抑える */
+.slotcopy{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px}
+.slotcopy>span{font-size:11px;font-weight:900;color:#8ff0c0;white-space:nowrap}
+.slotchip{min-height:32px;padding:4px 10px;border-radius:999px;cursor:pointer;
+ border:1px solid rgba(80,220,160,.6);background:rgba(10,50,36,.85);color:#d8ffe8;
+ font:inherit;font-size:11px;font-weight:800;max-width:100%;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 0 rgba(0,0,16,.6)}
+.slotchip:active{transform:translateY(1px)}
 /* デッキ選択の長押し詳細。長押し中は金枠で効いていることを見せ、
    詳細は見出し＋戻るボタンを上に貼り付けて一覧だけスクロールする */
 .deckpick{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
- /* 説明文の行数でボタン高さがページごとに変わり、ページ送りが
-    ずれないよう高さをそろえる（長い自作デッキ名は伸びてよい） */
- min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+ /* 説明は2行までで切り、高さをそろえてページ送りがずれないようにする
+    （全文は長押し詳細で見られる。長い自作デッキ名は伸びてよい） */
+ min-height:64px;padding:5px 7px;font-size:13.5px;line-height:1.25;
+ display:flex;flex-direction:column;align-items:center;justify-content:center}
+.deckpick small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+ overflow:hidden;font-size:10px;line-height:1.3;margin-top:2px;opacity:1}
+.deckpick.kind-preset:not(.primary){border-color:rgba(96,180,255,.5);
+ background:linear-gradient(180deg,rgba(26,56,118,.92),rgba(9,22,58,.95))}
+.deckpick.kind-preset small{color:#a9c8ff}
+.deckpick.kind-custom:not(.primary){border-color:rgba(80,220,160,.65);
+ background:linear-gradient(180deg,rgba(18,80,58,.9),rgba(6,38,28,.95))}
+.deckpick.kind-custom small{color:#a9e8c8}
+.deckpick.kind-random:not(.primary){border-color:rgba(190,140,255,.7);
+ background:linear-gradient(180deg,rgba(78,48,128,.92),rgba(36,22,70,.95))}
+.deckpick.kind-random small{color:#dcc8ff}
+.deckpick.kind-test:not(.primary){border-color:rgba(200,205,220,.45);
+ background:linear-gradient(180deg,rgba(62,68,88,.92),rgba(28,32,48,.95))}
+.deckpick.kind-test small{color:#c9cdd8}
+.deckpick.primary small{color:#5a3a00}
+@media (max-height:700px){
+ .deckpick{min-height:58px;font-size:13px}
+ .decktabs .tabbtn{min-height:38px}
+ #deckStart,.deckback{min-height:48px}
+ .makebtn{min-height:42px}
+ .deckgroup .pager button{min-height:30px}
+}
+@media (max-height:600px){
+ .deckpick{min-height:52px;font-size:12.5px;padding:4px 6px}
+ .deckpick small{font-size:9.5px}
+ .decktabs .tabbtn{min-height:34px;font-size:12px}
+ .decktabs .tabbtn small{font-size:10px}
+ #deckStart{font-size:15px}
+ #deckStart,.deckback{min-height:44px}
+ .makebtn{min-height:38px;font-size:12.5px}
+ .slotchip{min-height:28px}
+}
+/* メニューも詰めて色分けする（対人戦＝金、見る＝青、デッキ＝緑、
+   記録＝紫、音＝水色。降参の赤は従来どおり） */
+.menugrid{gap:6px;margin-top:7px}
+.menugrid .act{min-height:46px;padding:5px 7px;font-size:13.5px;line-height:1.25}
+.menugrid .act small{font-size:10px;line-height:1.3;opacity:1}
+.menugrid .m-blue:not(.primary){border-color:rgba(96,180,255,.55);
+ background:linear-gradient(180deg,rgba(26,56,118,.92),rgba(9,22,58,.95))}
+.menugrid .m-blue small{color:#a9c8ff}
+.menugrid .m-green:not(.primary){border-color:rgba(80,220,160,.6);
+ background:linear-gradient(180deg,rgba(18,80,58,.9),rgba(6,38,28,.95))}
+.menugrid .m-green small{color:#a9e8c8}
+.menugrid .m-purple:not(.primary){border-color:rgba(190,140,255,.6);
+ background:linear-gradient(180deg,rgba(72,44,120,.92),rgba(34,20,66,.95))}
+.menugrid .m-purple small{color:#dcc8ff}
+.menugrid .m-teal:not(.primary){border-color:rgba(90,220,220,.5);
+ background:linear-gradient(180deg,rgba(16,80,92,.9),rgba(6,40,52,.95))}
+.menugrid .bgmvol{min-height:38px;padding:4px 10px}
+.sheet .menufoot{margin-top:7px}
+.sheet .menufoot .act{min-height:40px}
+.sheet h3.menuh3{margin:7px 0 0;font-size:12.5px}
+@media (max-height:700px){
+ .menugrid .act{min-height:42px}
+ .menugrid .bgmvol{min-height:34px}
+ .sheet .menufoot .act{min-height:36px}
+}
 .act.pressing{filter:brightness(1.18);outline:2px solid #ffe9a8;outline-offset:1px}
 .deckdetail-head{position:sticky;top:-10px;z-index:3;display:flex;align-items:flex-start;gap:8px;
  margin:-10px -12px 8px;padding:10px 12px 8px;
@@ -12182,9 +12285,18 @@ function showDex(set,civ,page){
 function slotCopyHTML(){
  const saved=SLOT_INDICES.filter(i=>savedDecks[i]);
  if(!saved.length)return "";
- return "<div class='deckgroup-sub'>保存スロットのコードをコピー</div><div class='grid2'>"+
-  saved.map(i=>"<button class='act' data-slot-copy='"+i+"'>スロット"+(i+1)+
-   "<small>"+esc(savedDecks[i].name)+"</small></button>").join("")+"</div>";
+ return "<div class='slotcopy'><span>コードをコピー</span>"+
+  saved.map(i=>"<button class='slotchip' data-slot-copy='"+i+
+   "' aria-label='スロット"+(i+1)+"「"+esc(savedDecks[i].name)+
+   "」のコードをコピー'>スロット"+(i+1)+"・"+esc(savedDecks[i].name)+
+   "</button>").join("")+"</div>";
+}
+/* デッキ札の色分け（自作＝緑、環境ランダム＝紫、既定＝青、テスト＝灰） */
+function deckKindClass(k){
+ if(k.startsWith("custom"))return " kind-custom";
+ if(k==="random")return " kind-random";
+ if(k==="test")return " kind-test";
+ return " kind-preset";
 }
 function copySlotCode(i){
  const d=savedDecks[i];if(!d)return;
@@ -12237,7 +12349,7 @@ function showDeckDetail(key,onBack,restoreScroll,backLabel){
   body="<div class='sub'>対戦ごとに、次の"+PRESET_DECK_KEYS.length+
    "種からランダムに1つが選ばれます。デッキをタップすると、そのデッキの中身が見られます。</div>"+
    "<div class='grid2'>"+PRESET_DECK_KEYS.map(k=>
-    '<button class="act deckpick" data-deck-detail="'+k+'" aria-label="'+
+    '<button class="act deckpick'+deckKindClass(k)+'" data-deck-detail="'+k+'" aria-label="'+
     esc(DECKS[k].name)+'の詳細を見る">'+esc(DECKS[k].name)+
     "<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("")+"</div>";
  }else{
@@ -12319,29 +12431,28 @@ function showDecks(side,page){
  const per=6,pages=Math.max(1,Math.ceil(keys.length/per));
  page=Math.min(page,pages-1);
  const btns=keys.slice(page*per,page*per+per).map(k=>
-   '<button class="act deckpick'+(current===k?" primary":"")+'" data-deck="'+k+
+   '<button class="act deckpick'+deckKindClass(k)+(current===k?" primary":"")+'" data-deck="'+k+
    '" aria-pressed="'+(current===k)+'" aria-label="'+esc(DECKS[k].name)+
    '（タップで選択、長押しして離すと詳細）" title="長押しして離すと詳細">'+
    (current===k?"✓ ":"")+esc(DECKS[k].name)+"<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("");
- openList("<h2>"+(titleOpen?"CPU対戦":"デッキ選択")+"</h2>"+
-  "<div class='sub'>あなたとCPUのデッキを選んで、「対戦開始」を押してください。</div>"+
-  "<section class='deckgroup'><div class='deckgroup-head'><h3>デッキを選ぶ</h3>"+
-  "<span>デッキを長押しすると中身が見られます</span></div>"+
+ openList("<div class='deckheadrow'><h2>"+(titleOpen?"CPU対戦":"デッキ選択")+"</h2>"+
+  "<span>デッキ長押しで中身が見られます</span></div>"+
+  "<section class='deckgroup pick' aria-label='デッキを選ぶ'>"+
   "<div class='tabrow decktabs'>"+
-  '<button class="tabbtn'+(side==="me"?" on":"")+'" data-deck-side="me" aria-pressed="'+(side==="me")+'">あなたのデッキ<small>'+esc(DECKS[deckMe].name)+"</small></button>"+
-  '<button class="tabbtn'+(side==="cpu"?" on":"")+'" data-deck-side="cpu" aria-pressed="'+(side==="cpu")+'">CPUのデッキ<small>'+esc(DECKS[deckCpu].name)+"</small></button></div>"+
+  '<button class="tabbtn side-me'+(side==="me"?" on":"")+'" data-deck-side="me" aria-pressed="'+(side==="me")+'">あなたのデッキ<small>'+esc(DECKS[deckMe].name)+"</small></button>"+
+  '<button class="tabbtn side-cpu'+(side==="cpu"?" on":"")+'" data-deck-side="cpu" aria-pressed="'+(side==="cpu")+'">CPUのデッキ<small>'+esc(DECKS[deckCpu].name)+"</small></button></div>"+
   "<div class='grid2'>"+btns+"</div>"+
   pagerHTML(page,pages,keys.length,"種")+"</section>"+
-  "<div class='grid2'><button class='act primary span2' id='deckStart'>対戦開始<small>あなた："+
-   esc(DECKS[deckMe].name)+" ／ CPU："+esc(DECKS[deckCpu].name)+"</small></button></div>"+
-  "<section class='deckgroup'><div class='deckgroup-head'><h3>デッキを作る・読み込む</h3>"+
+  "<div class='deckstartrow'><button class='act primary' id='deckStart'>対戦開始<small>あなた："+
+   esc(DECKS[deckMe].name)+" ／ CPU："+esc(DECKS[deckCpu].name)+"</small></button>"+
+  "<button class='act deckback' id='listClose'>"+
+  (titleOpen?"タイトルへ":"閉じる")+"</button></div>"+
+  "<section class='deckgroup make'><div class='deckgroup-head'><h3>デッキを作る・読み込む</h3>"+
   "<span>自作デッキとコード共有</span></div>"+
   "<div class='grid2'>"+
-  "<button class='act' id='openBuilder'>デッキを自由構築する<small>40枚を組んで保存</small></button>"+
-  "<button class='act' id='openCodeLoad'>コードを貼って読み込む<small>友達のデッキコードを復元</small></button></div>"+
-  slotCopyHTML()+"</section>"+
-  "<div class='grid2'><button class='act span2' id='listClose'>"+
-  (titleOpen?"タイトルに戻る":"閉じる")+"</button></div>");
+  "<button class='act makebtn make-builder' id='openBuilder'>デッキを自由構築する<small>40枚を組んで保存</small></button>"+
+  "<button class='act makebtn make-code' id='openCodeLoad'>コードを貼って読み込む<small>友達のデッキコードを復元</small></button></div>"+
+  slotCopyHTML()+"</section>");
  document.getElementById("deckStart").onclick=startCpuMatch;
  document.getElementById("listClose").onclick=()=>document.getElementById("listWrap").classList.remove("open");
  document.getElementById("openBuilder").onclick=()=>openBuilder(0);
@@ -13752,21 +13863,21 @@ function showPvpDecks(page){
  const per=6,pages=Math.max(1,Math.ceil(keys.length/per));
  page=Math.min(page,pages-1);
  const btns=keys.slice(page*per,page*per+per).map(k=>
-  '<button class="act deckpick'+(PVP.deckKey===k?" primary":"")+'" data-pvp-deck="'+k+
+  '<button class="act deckpick'+deckKindClass(k)+(PVP.deckKey===k?" primary":"")+'" data-pvp-deck="'+k+
   '" aria-pressed="'+(PVP.deckKey===k)+'" aria-label="'+esc(DECKS[k].name)+
   '（タップで選択、長押しして離すと詳細）" title="長押しして離すと詳細">'+
   (PVP.deckKey===k?"✓ ":"")+esc(DECKS[k].name)+
   "<small>"+esc(DECKS[k].sub)+"（40枚）</small></button>").join("");
- openList("<h2>対人戦のデッキ選択</h2><div class='sub'>保存デッキ・構築デッキ・既定デッキから選べます。"+
-  "文明が対戦ごとに変わるデッキは、準備OKの時点で決まります。</div>"+
-  "<section class='deckgroup'><div class='deckgroup-head'><h3>デッキを選ぶ</h3>"+
-  "<span>デッキを長押しすると中身が見られます</span></div>"+
-  "<div class='grid2'>"+btns+"</div>"+pagerHTML(page,pages,keys.length,"種")+"</section>"+
-  "<section class='deckgroup'><div class='deckgroup-head'><h3>デッキを作る</h3>"+
+ openList("<div class='deckheadrow'><h2>対人戦のデッキ選択</h2>"+
+  "<span>デッキ長押しで中身が見られます</span></div>"+
+  "<section class='deckgroup pick' aria-label='デッキを選ぶ'>"+
+  "<div class='grid2'>"+btns+"</div>"+pagerHTML(page,pages,keys.length,"種")+
+  "<div class='decknote'>文明が対戦ごとに変わるデッキは、準備OKの時点で決まります。</div></section>"+
+  "<section class='deckgroup make'><div class='deckgroup-head'><h3>デッキを作る</h3>"+
   "<span>組んで保存したデッキも使えます</span></div>"+
   "<div class='grid2'>"+
-  "<button class='act span2' id='pvpOpenBuilder'>デッキを自由構築する<small>DM-01〜DM-08から40枚を組んで保存</small></button></div></section>"+
-  "<div class='grid2'><button class='act span2' id='pvpBackLobby'>部屋に戻る</button></div>");
+  "<button class='act makebtn make-builder' id='pvpOpenBuilder'>デッキを自由構築する<small>DM-01〜DM-08から40枚を組んで保存</small></button>"+
+  "<button class='act makebtn' id='pvpBackLobby'>部屋に戻る</button></div></section>");
  document.getElementById("pvpBackLobby").onclick=showPvpLobby;
  document.getElementById("pvpOpenBuilder").onclick=()=>openBuilder(0);
  bindPager(d=>showPvpDecks(page+d));
@@ -14524,17 +14635,17 @@ function showMenu(){
  const inCpuMatch=!inRoom&&!titleOpen&&S&&!S.over;
  const cpuSurrenderSub=inCpuMatch&&S.meta&&(S.meta.test||S.testUsed)
   ?"テストモードのため記録には残りません":"負けとして記録されます";
- openList("<h2>メニュー</h2><div class='grid2'>"+
+ openList("<h2>メニュー</h2><div class='grid2 menugrid'>"+
   "<button class='act primary span2' id='mPvp'>友達と対人戦<small>"+
    (inRoom?"部屋コード "+PVP.code+"・"+pvpRoomScoreLine():"部屋コード6桁でリアルタイム対戦")+"</small></button>"+
-  "<button class='act' id='mGuide'>遊び方ガイド<small>画面の見方と対戦の流れ</small></button>"+
-  "<button class='act' id='mDex'>図鑑<small>DM-01〜DM-08 全600種</small></button>"+
-  "<button class='act' id='mDeck'"+(inCpuMatch?" disabled":"")+">デッキ選択<small>"+
+  "<button class='act m-blue' id='mGuide'>遊び方ガイド<small>画面の見方と対戦の流れ</small></button>"+
+  "<button class='act m-blue' id='mDex'>図鑑<small>DM-01〜DM-08 全600種</small></button>"+
+  "<button class='act m-green' id='mDeck'"+(inCpuMatch?" disabled":"")+">デッキ選択<small>"+
    (inCpuMatch?"対戦中は変えられません（終了・降参後）"
     :inRoom?"部屋ロビーで自分のデッキを選ぶ":"あなた／CPUのデッキ・コード読み込み")+"</small></button>"+
-  "<button class='act' id='mBuilder'"+(inCpuMatch?" disabled":"")+">デッキ自由構築<small>"+
+  "<button class='act m-green' id='mBuilder'"+(inCpuMatch?" disabled":"")+">デッキ自由構築<small>"+
    (inCpuMatch?"対戦中は変えられません（終了・降参後）":"40枚を組んで保存・コード共有")+"</small></button>"+
-  "<button class='act span2' id='mRecords'>対戦記録<small>"+
+  "<button class='act m-purple span2' id='mRecords'>対戦記録<small>"+
    ((pvpStatsLine()?pvpStatsLine()+"・":"")+(statsLine()||"CPU戦の勝敗・連勝・デッキ別成績"))+"</small></button>"+
   (inRoom?"<button class='act' id='mTest' disabled>テストモード<small>対人戦では使えません</small></button>"
          :"<button class='act' id='mTest'>テストモード<small>効果をすぐ試す補助操作</small></button>")+
@@ -14543,20 +14654,20 @@ function showMenu(){
    :"<button class='act' id='mRestart'>再戦<small>最初からやり直す</small></button>")+
   (inCpuMatch?"<button class='act span2' id='mSurrenderCpu'>降参してタイトルへ<small>"+
    cpuSurrenderSub+"</small></button>":"")+
-  "<button class='act' id='mSound'>効果音："+(soundOn?"ON":"OFF")+"</button>"+
-  "<button class='act' id='mBgm'>BGM："+(bgmOn?"ON":"OFF")+"</button>"+
+  "<button class='act m-teal' id='mSound'>効果音："+(soundOn?"ON":"OFF")+"</button>"+
+  "<button class='act m-teal' id='mBgm'>BGM："+(bgmOn?"ON":"OFF")+"</button>"+
   "<div class='bgmvol span2'><span>BGM音量</span>"+
   "<input type='range' id='mBgmVol' min='0' max='100' step='1' value='"+
   Math.round(bgmVolume*100)+"' aria-label='BGM音量'>"+
   "<b id='mBgmVolVal'>"+Math.round(bgmVolume*100)+"%</b></div>"+
   "</div>"+(inRoom
-   ?"<h3>対人戦の部屋</h3><div class='grid2'>"+
-     "<button class='act' id='mRoomLobby'>部屋ロビー<small>"+
+   ?"<h3 class='menuh3'>対人戦の部屋</h3><div class='grid2 menugrid'>"+
+     "<button class='act m-blue' id='mRoomLobby'>部屋ロビー<small>"+
        (inPvpMatch?"降参扱いで負けになります":"デッキ変更・準備OK")+"</small></button>"+
      "<button class='act' id='mRoomLeave'>部屋を出る<small>タイトル画面に戻ります</small></button></div>"
-   :"<h3>CPUの強さ</h3><div class='grid3'>"+
+   :"<h3 class='menuh3'>CPUの強さ</h3><div class='grid3 menugrid'>"+
      diffBtn("weak","弱い")+diffBtn("normal","普通")+diffBtn("strong","強い")+"</div>")+
-  "<div class='actrow'>"+(!inRoom&&S&&S.over
+  "<div class='actrow menufoot'>"+(!inRoom&&S&&S.over
    ?"<button class='act' id='mTitle'>タイトルへ<small>タイトル画面のメニューに戻る</small></button>":"")+
   "<button class='act' id='listClose'>閉じる</button></div>");
  const close=()=>document.getElementById("listWrap").classList.remove("open");
