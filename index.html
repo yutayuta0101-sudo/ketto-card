@@ -1718,23 +1718,74 @@ header{flex:none;height:40px}
  background:#101736;color:#f2e9d0;font:inherit;font-size:13px;padding:8px}
 .codebox{height:52px;resize:none;font-size:11px;word-break:break-all}
 /* 検索・絞り込み（図鑑／デッキ構築共通）。入力中は結果だけ差し替えるので
-   キーボードとカーソルが消えない */
+   キーボードとカーソルが消えない。検索欄は大きくして例文を見せ、
+   絞り込みは項目ごとに色分けする（種類＝金／青緑／桃、コスト＝橙、
+   並び＝空色、文明タブ＝文明色）。選んでいるものだけ色が濃く光る */
 .searchrow{display:flex;gap:6px;margin:6px 0}
-.searchbox{flex:1;min-width:0;min-height:42px;border-radius:5px;border:1px solid var(--goldline);
- background:#101736;color:#f2e9d0;font:inherit;font-size:16px;padding:8px 10px}
-.searchbox::placeholder{color:#8fa3d8;font-size:13px}
-.searchclear{flex:none;width:42px;border-radius:5px;border:1px solid var(--goldline);
- background:var(--glass);color:#ffe9a8;font:inherit;font-size:16px;font-weight:900;cursor:pointer}
-.filterrow{display:flex;gap:5px;flex-wrap:wrap;align-items:stretch;margin:0 0 6px}
-.fchip{flex:1 1 0;min-width:0;min-height:34px;padding:4px 2px;border-radius:5px;
- border:1px solid var(--goldline);background:var(--glass);color:#f2e9d0;
+.searchbox{flex:1;min-width:0;min-height:50px;border-radius:8px;border:2px solid rgba(245,197,66,.75);
+ background:#101736 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffe9a8' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 12px center/20px 20px;
+ color:#fff6dd;font:inherit;font-size:16px;font-weight:700;padding:10px 12px 10px 40px;
+ box-shadow:inset 0 2px 6px rgba(0,0,20,.55)}
+.searchbox:focus{outline:none;border-color:#ffe9a8;box-shadow:0 0 0 3px rgba(245,197,66,.35),inset 0 2px 6px rgba(0,0,20,.55)}
+.searchbox::placeholder{color:#aebfe8;font-size:14px;font-weight:700}
+/* ブラウザ標準の✕と自前の✕ボタンが並ぶと紛らわしいので標準を消す */
+.searchbox::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.searchclear{flex:none;width:50px;border-radius:8px;border:2px solid rgba(245,197,66,.75);
+ background:var(--glass);color:#ffe9a8;font:inherit;font-size:17px;font-weight:900;cursor:pointer}
+.filterrow{display:flex;gap:5px;flex-wrap:wrap;align-items:stretch;margin:0 0 5px}
+.fchip{flex:1 1 0;min-width:0;min-height:37px;padding:4px 1px;border-radius:8px;
+ --fc:#f5c542;--fc2:#c9860a;--fcline:rgba(245,197,66,.65);--fctint:rgba(245,197,66,.16);
+ border:1.5px solid var(--fcline);
+ background:linear-gradient(180deg,var(--fctint),rgba(10,16,44,.6));color:#ffe9a8;
  font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;word-break:break-all}
-.fchip.on{background:radial-gradient(ellipse 90% 80% at 50% 12%,rgba(255,255,255,.7),transparent 58%),
-  linear-gradient(135deg,#fff0b8,#f5c542 42%,#c9860a 80%,#8a5a06);
- border-color:#ffe9a8;color:#3a2600}
-.fsel{flex:1 1 0;min-width:0;min-height:34px;border-radius:5px;border:1px solid var(--goldline);
- background:#101736;color:#f2e9d0;font:inherit;font-size:11.5px;font-weight:800;padding:4px}
-.resultline{font-size:11.5px;font-weight:800;color:#ffe9a8;margin:2px 0 6px}
+.fchip.t-all{flex:.75 1 0}
+.fchip.t-creature{flex:1.15 1 0;--fc:#2dd4bf;--fc2:#0d9488;
+ --fcline:rgba(45,212,191,.65);--fctint:rgba(45,212,191,.16);color:#99f6e4}
+.fchip.t-spell{flex:.75 1 0;--fc:#f472b6;--fc2:#db2777;
+ --fcline:rgba(244,114,182,.65);--fctint:rgba(244,114,182,.16);color:#fbcfe8}
+.fchip.on{background:radial-gradient(ellipse 90% 80% at 50% 8%,rgba(255,255,255,.75),transparent 55%),
+  linear-gradient(160deg,var(--fc) 45%,var(--fc2));
+ border-color:#fff8;color:#201408;box-shadow:0 0 10px var(--fcline)}
+.fsel{flex:1.15 1 0;min-width:0;min-height:37px;border-radius:8px;
+ border:1.5px solid var(--goldline);background:#101736;color:#f2e9d0;
+ font:inherit;font-size:11.5px;font-weight:800;padding:4px}
+.fsel.cost{flex:1.4 1 0;border-color:rgba(255,176,102,.7);color:#ffd9b0;
+ background:linear-gradient(180deg,rgba(255,140,60,.18),rgba(10,16,44,.6))}
+.fsel.sort{border-color:rgba(127,216,255,.7);color:#bde6ff;
+ background:linear-gradient(180deg,rgba(80,190,255,.18),rgba(10,16,44,.6))}
+.fsel.cost.active{border-color:#ffb066;color:#fff0dd;font-weight:900;
+ background:linear-gradient(160deg,rgba(255,154,77,.85),rgba(200,90,20,.85));
+ box-shadow:0 0 10px rgba(255,150,70,.5)}
+.fsel.sort.active{border-color:#7fd8ff;color:#eaf7ff;font-weight:900;
+ background:linear-gradient(160deg,rgba(94,200,255,.8),rgba(20,80,200,.85));
+ box-shadow:0 0 10px rgba(90,190,255,.5)}
+/* 文明タブは文明色で色分け（未選択は薄い色地＋色文字、選択中は濃い色地） */
+.tabbtn.civtab-light{border-color:rgba(245,197,66,.7);color:#ffe9a8;
+ background:linear-gradient(180deg,rgba(245,197,66,.18),rgba(10,16,44,.6))}
+.tabbtn.civtab-water{border-color:rgba(63,169,245,.75);color:#a8dcff;
+ background:linear-gradient(180deg,rgba(63,169,245,.2),rgba(10,16,44,.6))}
+.tabbtn.civtab-dark{border-color:rgba(154,107,255,.75);color:#d3bcff;
+ background:linear-gradient(180deg,rgba(154,107,255,.22),rgba(10,16,44,.6))}
+.tabbtn.civtab-fire{border-color:rgba(255,107,77,.75);color:#ffc4a8;
+ background:linear-gradient(180deg,rgba(255,107,77,.2),rgba(10,16,44,.6))}
+.tabbtn.civtab-nature{border-color:rgba(77,208,106,.75);color:#b8f0ae;
+ background:linear-gradient(180deg,rgba(77,208,106,.2),rgba(10,16,44,.6))}
+.tabbtn.civtab-light.on{background:radial-gradient(ellipse 90% 80% at 50% 8%,rgba(255,255,255,.75),transparent 55%),
+  linear-gradient(160deg,#ffe98a 40%,#d9a514);border-color:#fff8;color:#3a2600;
+ box-shadow:0 0 10px rgba(245,197,66,.55)}
+.tabbtn.civtab-water.on{background:radial-gradient(ellipse 90% 80% at 50% 8%,rgba(255,255,255,.6),transparent 55%),
+  linear-gradient(160deg,#5ec8ff 35%,#1450c8);border-color:#fff8;color:#fff;
+ text-shadow:0 1px 2px rgba(0,20,60,.7);box-shadow:0 0 10px rgba(80,190,255,.55)}
+.tabbtn.civtab-dark.on{background:radial-gradient(ellipse 90% 80% at 50% 8%,rgba(255,255,255,.55),transparent 55%),
+  linear-gradient(160deg,#9a6bff 35%,#34106e);border-color:#fff8;color:#fff;
+ text-shadow:0 1px 2px rgba(20,0,50,.7);box-shadow:0 0 10px rgba(160,110,255,.55)}
+.tabbtn.civtab-fire.on{background:radial-gradient(ellipse 90% 80% at 50% 8%,rgba(255,255,255,.6),transparent 55%),
+  linear-gradient(160deg,#ff9a4d 35%,#c81e1e);border-color:#fff8;color:#fff;
+ text-shadow:0 1px 2px rgba(60,5,0,.7);box-shadow:0 0 10px rgba(255,120,60,.55)}
+.tabbtn.civtab-nature.on{background:radial-gradient(ellipse 90% 80% at 50% 8%,rgba(255,255,255,.6),transparent 55%),
+  linear-gradient(160deg,#7fe67a 35%,#147a2e);border-color:#fff8;color:#fff;
+ text-shadow:0 1px 2px rgba(0,40,10,.7);box-shadow:0 0 10px rgba(110,230,130,.5)}
+.resultline{font-size:11.5px;font-weight:800;color:#ffe9a8;margin:0 0 5px}
 .emptyresult{padding:14px 10px;text-align:center;color:#dbe6ff;font-size:13px;line-height:1.6;
  background:var(--glass);border:1px dashed var(--goldline);border-radius:5px}
 .codepreview{margin-top:6px;padding:7px 10px;border-radius:5px;font-size:12px;line-height:1.55;
@@ -12068,7 +12119,7 @@ function showEffects(group,page){
 function civTabsHTML(current,attr,cards){
  return "<div class='tabrow'>"+Object.keys(CIV).map(civ=>{
    const n=cards.filter(c=>c.civ===civ).length;
-   return '<button class="tabbtn'+(current===civ?" on":"")+'" '+attr+'="'+civ+'">'+CIV[civ].n+"文明<small>"+n+"種</small></button>";
+   return '<button class="tabbtn civtab-'+civ+(current===civ?" on":"")+'" '+attr+'="'+civ+'">'+CIV[civ].n+"文明<small>"+n+"種</small></button>";
  }).join("")+"</div>";
 }
 const SET_POOLS={"DM-01":DM01_CARDS,"DM-02":DM02_CARDS,"DM-03":DM03_CARDS,
@@ -12153,7 +12204,7 @@ function searchActive(st){
    （2026-12-31「弾を変えるとすべてに戻される」指摘への修正） */
 function textSearchActive(st){return !!normSearch(st.q||"");}
 function searchControlsHTML(st,prefix,placeholder){
- const chip=(v,label)=>'<button type="button" class="fchip'+(st.type===v?" on":"")+
+ const chip=(v,label)=>'<button type="button" class="fchip t-'+v+(st.type===v?" on":"")+
   '" data-'+prefix+'-type="'+v+'" aria-pressed="'+(st.type===v)+'">'+label+"</button>";
  const opt=(cur,v,label)=>'<option value="'+v+'"'+(cur===v?" selected":"")+">"+label+"</option>";
  return "<div class='searchrow'><input class='searchbox' id='"+prefix+"Search' type='search'"+
@@ -12162,10 +12213,10 @@ function searchControlsHTML(st,prefix,placeholder){
   (st.q?"<button type='button' class='searchclear' id='"+prefix+"SearchClear' aria-label='検索を消す'>✕</button>":"")+
   "</div><div class='filterrow'>"+
   chip("all","すべて")+chip("creature","クリーチャー")+chip("spell","呪文")+
-  "<select class='fsel' id='"+prefix+"Cost' aria-label='コストで絞り込む'>"+
-   opt(st.cost||"all","all","コスト：全部")+opt(st.cost,"low","コスト1〜2")+
-   opt(st.cost,"mid","コスト3〜4")+opt(st.cost,"high","コスト5以上")+"</select>"+
-  "<select class='fsel' id='"+prefix+"Sort' aria-label='並び順'>"+
+  "<select class='fsel cost"+(st.cost&&st.cost!=="all"?" active":"")+"' id='"+prefix+"Cost' aria-label='コストで絞り込む'>"+
+   opt(st.cost||"all","all","コスト全部")+opt(st.cost,"low","コスト1-2")+
+   opt(st.cost,"mid","コスト3-4")+opt(st.cost,"high","コスト5+")+"</select>"+
+  "<select class='fsel sort"+(st.sort&&st.sort!=="set"?" active":"")+"' id='"+prefix+"Sort' aria-label='並び順'>"+
    opt(st.sort||"set","set","弾の順")+opt(st.sort,"cost","コスト順")+
    opt(st.sort,"power","パワー順")+opt(st.sort,"name","名前順")+"</select></div>";
 }
@@ -12202,9 +12253,11 @@ function bindSearchControls(st,prefix,onChange){
   onChange();
  });
  const cost=document.getElementById(prefix+"Cost");
- if(cost)cost.onchange=()=>{st.cost=cost.value;st.page=0;onChange();};
+ if(cost)cost.onchange=()=>{st.cost=cost.value;st.page=0;
+  cost.classList.toggle("active",st.cost!=="all");onChange();};
  const sort=document.getElementById(prefix+"Sort");
- if(sort)sort.onchange=()=>{st.sort=sort.value;st.page=0;onChange();};
+ if(sort)sort.onchange=()=>{st.sort=sort.value;st.page=0;
+  sort.classList.toggle("active",st.sort!=="set");onChange();};
 }
 /* 図鑑の状態。文字検索中だけ弾／文明タブを外れて全600種から探す。
    種類・コストの絞り込みは弾・文明タブの中で効き、タブを変えても
@@ -12264,7 +12317,7 @@ function showDex(set,civ,page){
  const pool=SET_POOLS[dexState.set]||DM01_CARDS;
  let html="<h2>図鑑（DM-01〜DM-08・全"+DM_CARDS.length+"種）</h2>"+
   "<div class='sub'>名前・種族・効果の言葉で全"+DM_CARDS.length+"種から検索できます。タブで弾と文明を絞れます（種類・コストの絞り込みは弾・文明を変えてもそのまま残ります）。タイルをタップで詳細（効果全文）が見られます。</div>";
- html+=searchControlsHTML(dexState,"dex","名前・種族・効果で検索（全"+DM_CARDS.length+"種）");
+ html+=searchControlsHTML(dexState,"dex","例：ボルメテウス／ドラゴン／ブロッカー");
  html+=setTabsHTML(dexState.set,"data-dex-set");
  html+=civTabsHTML(dexState.civ,"data-dex-civ",pool);
  html+="<div id='dexResults'>"+dexResultsHTML()+"</div>";
@@ -12612,7 +12665,7 @@ function showBuilder(){
    (v==="deck"?"<small>"+Object.keys(counts).length+"種</small>":"")+"</button>").join("")+"</div>";
  if(builder.view==="cards"||builder.view==="deck"){
    html+=searchControlsHTML(builder,"b",
-     builder.view==="deck"?"デッキ内を検索":"名前・種族・効果で検索（全"+DM_CARDS.length+"種）");
+     builder.view==="deck"?"デッキ内を検索　例：ドラゴン":"例：ボルメテウス／ドラゴン／ブロッカー");
    if(builder.view==="cards"){
      const pool=SET_POOLS[builder.set]||DM01_CARDS;
      html+=setTabsHTML(builder.set,"data-bset");
@@ -12983,7 +13036,7 @@ function showSearch(civ,page){
  st.page=Math.max(0,Math.min(st.page,pages-1));
  let html="<h2>カードを手札へ</h2><div class='sub'>全"+CARDS.length+
   "種（DM-01〜08＋テストカード45種）。名前・種族・効果で検索するか、文明タブとページ送りで選んで、タイルをタップすると手札に加わります。</div>";
- html+=searchControlsHTML(st,"tst","名前・種族・効果で検索（全"+CARDS.length+"種）");
+ html+=searchControlsHTML(st,"tst","例：ボルメテウス／ドラゴン／ブロッカー");
  html+=civTabsHTML(st.civ,"data-search-civ",CARDS);
  if(searching)
   html+="<div class='resultline'>全"+CARDS.length+"種から検索："+cards.length+"種見つかりました</div>";
